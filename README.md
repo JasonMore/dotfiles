@@ -1,4 +1,4 @@
-testing
+# Dotfiles
 
 Includes a local-only `workspace` helper (see `workspace.sh`) that creates a git worktree in a sibling `*-worktrees/` directory and opens it in a new VS Code window.
 When `CODESPACES` is non-empty, the installer skips this helper and zsh does not load it. Calls through an old installation fail before any worktree changes. Copilot instructions also require use of the current checkout in Codespaces.
@@ -10,6 +10,11 @@ In Codespaces, installs Impeccable into `~/.agents/skills/impeccable` with
 `npx --yes impeccable install --providers=codex --scope=global --no-hooks --yes`.
 This step needs no input and does not add project hooks. Personal AI skills still install last.
 `.copilot/mcp-config.json` is symlinked to `~/.copilot/mcp-config.json` and registers global MCP servers for Copilot Desktop/CLI.
+
+Meeting Notes and its `krisp-import` helper live in `JasonMore/work_notes` under
+`.github/skills/meeting-notes-skill/`; run that skill's `install` script for local
+links. The `seed-review-lab-prs` skill lives in `JasonMore/ai-skills` under `skills/`
+and is linked by that repository's installer.
 
 ## Agent skills
 

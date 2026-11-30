@@ -50,7 +50,8 @@ workspace() {
     # Handle flags
     if [ "$1" = "--list" ]; then
         # Get the git root directory
-        local git_root=$(git rev-parse --show-toplevel 2>/dev/null)
+        local git_root
+        git_root=$(git rev-parse --show-toplevel 2>/dev/null)
         if [ -z "$git_root" ]; then
             echo "Error: Not in a git repository"
             return 1
@@ -72,9 +73,11 @@ workspace() {
         if [ -d "$worktrees_dir" ]; then
             for ws in "$worktrees_dir"/*; do
                 if [ -d "$ws" ]; then
-                    local name=$(basename "$ws")
+                    local name
+                    name=$(basename "$ws")
                     # Get branch name from git worktree list
-                    local branch=$(git worktree list | grep "$ws" | sed -n 's/.*\[\(.*\)\].*/\1/p')
+                    local branch
+                    branch=$(git worktree list | grep "$ws" | sed -n 's/.*\[\(.*\)\].*/\1/p')
                     if [ -n "$branch" ]; then
                         printf "  %-40s [%s]\n" "$name" "$branch"
                     else
@@ -106,7 +109,8 @@ workspace() {
         fi
         
         # Get the git root directory
-        local git_root=$(git rev-parse --show-toplevel 2>/dev/null)
+        local git_root
+        git_root=$(git rev-parse --show-toplevel 2>/dev/null)
         if [ -z "$git_root" ]; then
             echo "Error: Not in a git repository"
             return 1
@@ -141,10 +145,9 @@ workspace() {
     local worktree_name=""
     local branch_name=""
     local issue_context=""
-    local base_dir=""
-    
     # Get the git root directory
-    local git_root=$(git rev-parse --show-toplevel 2>/dev/null)
+    local git_root
+    git_root=$(git rev-parse --show-toplevel 2>/dev/null)
     if [ -z "$git_root" ]; then
         echo "Error: Not in a git repository"
         return 1
@@ -165,19 +168,22 @@ workspace() {
         echo "Detected GitHub PR URL: #$pr_num"
         echo "Fetching PR #$pr_num details from GitHub..."
         
-        local repo=$(gh repo view --json nameWithOwner -q .nameWithOwner 2>/dev/null)
+        local repo
+        repo=$(gh repo view --json nameWithOwner -q .nameWithOwner 2>/dev/null)
         if [ -z "$repo" ]; then
             echo "Error: Could not determine repository. Make sure 'gh' is installed and authenticated."
             return 1
         fi
         
-        local pr_data=$(gh pr view "$pr_num" --json title,headRefName 2>/dev/null)
+        local pr_data
+        pr_data=$(gh pr view "$pr_num" --json title,headRefName 2>/dev/null)
         if [ -z "$pr_data" ]; then
             echo "Error: Could not fetch PR #$pr_num"
             return 1
         fi
         
-        local pr_title=$(echo "$pr_data" | jq -r '.title')
+        local pr_title
+        pr_title=$(echo "$pr_data" | jq -r '.title')
         branch_name=$(echo "$pr_data" | jq -r '.headRefName')
         worktree_name="pr-$pr_num-$(echo "$branch_name" | sed 's/\//-/g')"
         issue_context="Reviewing PR #$pr_num: $pr_title"
@@ -192,19 +198,22 @@ workspace() {
         echo "Detected GitHub issue URL: #$issue_num"
         echo "Fetching issue #$issue_num details from GitHub..."
         
-        local repo=$(gh repo view --json nameWithOwner -q .nameWithOwner 2>/dev/null)
+        local repo
+        repo=$(gh repo view --json nameWithOwner -q .nameWithOwner 2>/dev/null)
         if [ -z "$repo" ]; then
             echo "Error: Could not determine repository. Make sure 'gh' is installed and authenticated."
             return 1
         fi
         
-        local issue_data=$(gh issue view "$issue_num" --json title,body 2>/dev/null)
+        local issue_data
+        issue_data=$(gh issue view "$issue_num" --json title,body 2>/dev/null)
         if [ -z "$issue_data" ]; then
             echo "Error: Could not fetch issue #$issue_num"
             return 1
         fi
         
-        local issue_title=$(echo "$issue_data" | jq -r '.title')
+        local issue_title
+        issue_title=$(echo "$issue_data" | jq -r '.title')
         worktree_name="issue-$issue_num-$(echo "$issue_title" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9]/-/g' | sed 's/--*/-/g' | cut -c1-50)"
         branch_name="$worktree_name"
         issue_context="Working on issue #$issue_num: $issue_title"
@@ -215,20 +224,23 @@ workspace() {
         echo "Fetching issue #$issue_num details from GitHub..."
         
         # Get repository info
-        local repo=$(gh repo view --json nameWithOwner -q .nameWithOwner 2>/dev/null)
+        local repo
+        repo=$(gh repo view --json nameWithOwner -q .nameWithOwner 2>/dev/null)
         if [ -z "$repo" ]; then
             echo "Error: Could not determine repository. Make sure 'gh' is installed and authenticated."
             return 1
         fi
         
         # Fetch issue details
-        local issue_data=$(gh issue view "$issue_num" --json title,body 2>/dev/null)
+        local issue_data
+        issue_data=$(gh issue view "$issue_num" --json title,body 2>/dev/null)
         if [ -z "$issue_data" ]; then
             echo "Error: Could not fetch issue #$issue_num"
             return 1
         fi
         
-        local issue_title=$(echo "$issue_data" | jq -r '.title')
+        local issue_title
+        issue_title=$(echo "$issue_data" | jq -r '.title')
         # Create branch name from issue number and title
         worktree_name="issue-$issue_num-$(echo "$issue_title" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9]/-/g' | sed 's/--*/-/g' | cut -c1-50)"
         branch_name="$worktree_name"
@@ -239,19 +251,22 @@ workspace() {
         local pr_num="${BASH_REMATCH[1]}"
         echo "Fetching PR #$pr_num details from GitHub..."
         
-        local repo=$(gh repo view --json nameWithOwner -q .nameWithOwner 2>/dev/null)
+        local repo
+        repo=$(gh repo view --json nameWithOwner -q .nameWithOwner 2>/dev/null)
         if [ -z "$repo" ]; then
             echo "Error: Could not determine repository. Make sure 'gh' is installed and authenticated."
             return 1
         fi
         
-        local pr_data=$(gh pr view "$pr_num" --json title,headRefName 2>/dev/null)
+        local pr_data
+        pr_data=$(gh pr view "$pr_num" --json title,headRefName 2>/dev/null)
         if [ -z "$pr_data" ]; then
             echo "Error: Could not fetch PR #$pr_num"
             return 1
         fi
         
-        local pr_title=$(echo "$pr_data" | jq -r '.title')
+        local pr_title
+        pr_title=$(echo "$pr_data" | jq -r '.title')
         branch_name=$(echo "$pr_data" | jq -r '.headRefName')
         worktree_name="pr-$pr_num-$(echo "$branch_name" | sed 's/\//-/g')"
         issue_context="Reviewing PR #$pr_num: $pr_title"
