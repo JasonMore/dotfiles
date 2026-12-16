@@ -126,3 +126,10 @@ Use these rules when creating or refactoring React features.
 - Use `select` to subscribe a component only to the data it actually renders. A change to any other part of the query data will not re-render that component.
 - Select the narrowest value, not the whole object. If a row only needs a count, select the count: `select: d => ({ commitsCount: d.summary.commits?.count })`.
 - Centralize query config in a `queryOptions()` factory hook that accepts caller `options`. Spread `options` first so explicit `queryKey`, `enabled`, and `queryFn` cannot be overridden.
+
+## Learned corrections (managed by dream)
+<!-- dream:start -->
+Dream rewrites this block each night from corrections that repeat. Do not edit it by hand.
+
+No learned rules yet.
+<!-- dream:end -->
