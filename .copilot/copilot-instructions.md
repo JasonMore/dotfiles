@@ -131,5 +131,5 @@ Use these rules when creating or refactoring React features.
 <!-- dream:start -->
 Dream rewrites this block each night from corrections that repeat. Do not edit it by hand.
 
-No learned rules yet.
+- Do not add guard blocks or settings that the user did not ask for. Make only the requested change.
 <!-- dream:end -->
