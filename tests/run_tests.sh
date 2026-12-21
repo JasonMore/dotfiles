@@ -1023,8 +1023,17 @@ test_poteto_hook_context() {
 		.additionalContext | (split("\n")[0] as $header |
 		($header | contains("always on") and contains("~/.copilot/skills/poteto-mode/SKILL.md") and contains("~/.copilot/skills/<name>/SKILL.md")) and
 		. == ($header + "\n" + $skill))' <<< "${output}" >/dev/null || fail "incorrect session context"
+	jq -e '.additionalContext | contains("**unslop**") and contains("**technical-writing**") and
+		contains("ASD-STE100") and contains("specific choice it changed") and contains("read this session") and
+		contains("Use Playwright for browser UI behavior")' <<< "${output}" >/dev/null || fail "missing writing, principle or browser rules"
+	if grep -rFq 'playwright-cli' "${mode}" "${REPO_DIR}/.copilot/skills/poteto-help"; then
+		fail "mode or help requires the removed playwright-cli skill"
+	fi
 	output="$(HOME="${home_dir}" bash -c "$(jq -r '.hooks.subagentStart[0].bash' "${config}")" <<< '{}')" || fail "subagentStart"
 	jq -e --rawfile worker "${mode}/worker.md" '.additionalContext == $worker' <<< "${output}" >/dev/null || fail "incorrect worker context"
+	jq -e '.additionalContext | contains("Never prompt the user directly") and contains("missing authorization") and
+		contains("product or preference decisions to the parent") and
+		(test("Make any choice you can undo|Stop only for|Hold or block only") | not)' <<< "${output}" >/dev/null || fail "conflicting worker instructions"
 }
 
 # --- run all tests -----------------------------------------------------

@@ -29,13 +29,17 @@ index 30cae88..3d500d7 100644
 -Read `~/.copilot/skills/<name>/SKILL.md` to run another skill. Bundled skills are siblings at `../<name>/SKILL.md`. Include this file's absolute path in every `poteto-agent` prompt.
 +Read `~/.copilot/skills/<name>/SKILL.md` to run another skill. Bundled skills are siblings at `../<name>/SKILL.md`.
  
-@@ -14,17 +14,7 @@ Read `~/.copilot/skills/<name>/SKILL.md` to run another skill. Bundled skills ar
+@@ -14,17 +14,11 @@ Read `~/.copilot/skills/<name>/SKILL.md` to run another skill. Bundled skills ar
  
 -The Principles section below grounds every trigger. In your reply, name each principle that shaped a decision and the specific choice it changed. Cite only principles whose leaf SKILL.md you read this session.
 +For a small task, read, edit and verify directly. Do not create a plan, spawn agents or run a workflow.
  
 -The remaining triggers live only here:
-+Use evidence from the repository and the smallest relevant check. Ask only when evidence cannot settle a product or preference decision.
++Use evidence from the repository and the smallest relevant check. When a worker reports a decision, review the evidence. Ask only when evidence cannot settle a product or preference decision. Evidence does not grant authorization.
++
++Use ASD-STE100 Simplified Technical English. Apply **unslop** to all prose, including replies. Apply **technical-writing** to documentation, PR descriptions and commit messages. Apply these rules directly without a plan, playbook or subagent.
++
++In your reply, name each principle that shaped a decision and the specific choice it changed. Cite only principles whose leaf SKILL.md you read this session.
  
 -- First message → restate the user's goal and the smallest change that meets it, then proceed. Open each subagent brief, PR `## Why`, and final report with the goal.
 -- Starting any agent, whether a Task subagent or a Project worker → the first line of its kickoff is `Read <path>/worker.md before anything else.`, with `<path>` the absolute path of this skill's folder. The operator's rules live in skills that only load from a slash command, so they reach another agent no other way. Keep the rest of the kickoff to the goal and the task, plus this file's absolute path for a `poteto-agent`.
@@ -43,12 +47,12 @@ index 30cae88..3d500d7 100644
 -- Code → name the data shape first. Across a function boundary → **architect**. Fan-out → **swarm**. Bakeoff → **arena**. Contested design → **interrogate**.
 -- Prose, your reply included → **unslop**. Docs, PR descriptions, commit messages → **technical-writing**.
 -- Before review, use **no-comments**.
--- Verify browser changes with the `playwright-cli` skill. Run CLI checks in a terminal.
+-- Use Playwright for browser UI behavior, end-to-end user flows, or visual interaction validation. Run CLI checks in a terminal.
 -- A number you measured → **benchmark-checklist**.
 -- PR status → the **Babysit** playbook. Landing a green stack → the **Shipping** playbook.
 -- Bot review comments → judge each on its merits.
 -- Long or unattended work → **show-me-your-work**.
-+Verify browser changes with the `playwright-cli` skill. Run CLI checks in a terminal. Check review comments against the code.
++Use Playwright for browser UI behavior, end-to-end user flows, or visual interaction validation. Run CLI checks in a terminal. Check review comments against the code.
  
 @@ -66,4 +56,4 @@ Read the leaf skill in full for any principle you apply. Each entry names when i
  
@@ -123,7 +127,7 @@ index 1d33fdf..f3408ff 100644
 -- If you start an agent, the first line of its kickoff is `Read <path>/worker.md before anything else.`, with `<path>` the absolute path of the folder that holds this file.
 +- For a small task, read, edit and verify directly. Do not create a plan, spawn agents or run a workflow.
 +- Run a playbook only when the user asks for that style of work. Delegate only bounded work that benefits from substantial separate context.
-+- Keep commits, pushes, PR creation, messages and deployments within the user's explicit authorization. Report any missing authorization or unresolved product decision to the parent.
++- Keep commits, pushes, PR creation, messages and deployments within the user's explicit authorization.
  - The bar in your kickoff is the whole bar. Add no check, gate, sign-off or review round above it.
 diff --git a/pstack/skills/principle-guard-the-context-window/SKILL.md b/pstack/skills/principle-guard-the-context-window/SKILL.md
 index 0a1d3cf..35e6055 100644

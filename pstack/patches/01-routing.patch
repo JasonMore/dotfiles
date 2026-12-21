@@ -52,7 +52,7 @@ index 82a1941..30cae88 100644
 -- Before commit → `/deslop` from the `cursor-team-kit` plugin. Before review → **no-comments**.
 -- Shipping UI / IDE / CLI → `control-ui` or `control-cli` from `cursor-team-kit`.
 +- Before review, use **no-comments**.
-+- Verify browser changes with the `playwright-cli` skill. Run CLI checks in a terminal.
++- Use Playwright for browser UI behavior, end-to-end user flows, or visual interaction validation. Run CLI checks in a terminal.
  - A number you measured → **benchmark-checklist**.
 -- PR status → the **Babysit** playbook, not Cursor's built-in babysit skill. Landing a green stack → the **Shipping** playbook.
 +- PR status → the **Babysit** playbook. Landing a green stack → the **Shipping** playbook.
@@ -95,10 +95,15 @@ diff --git a/pstack/skills/poteto-mode/worker.md b/pstack/skills/poteto-mode/wor
 index 213fd63..1d33fdf 100644
 --- a/pstack/skills/poteto-mode/worker.md
 +++ b/pstack/skills/poteto-mode/worker.md
-@@ -7,3 +7,3 @@ You are working for the operator. The operator is the person this whole run work
- - Never call a tool that shows a person a question. Make any choice you can undo, then say what you chose and why. Stop only for a deploy, deleted data, a force-push to a shared branch, or a message to someone outside the run.
+@@ -5,5 +5,6 @@ You are working for the operator. The operator is the person this whole run work
+ - With no bar stated, the change must be no worse than its base and pass its own tests.
+-- Hold or block only for a failing run at this head or a bug a user would hit. Report a problem the base already has in one line.
+-- Never call a tool that shows a person a question. Make any choice you can undo, then say what you chose and why. Stop only for a deploy, deleted data, a force-push to a shared branch, or a message to someone outside the run.
 -- Open every PR ready for review, never as a draft.
-+- Open every PR as a draft. Use ASD-STE100 Simplified Technical English.
++- Report failing checks and bugs. Identify problems that also occur on the base branch.
++- Never prompt the user directly. Stop the affected work and report missing authorization or unresolved product or preference decisions to the parent. Include the evidence. The parent asks the user only when the evidence cannot settle the decision.
++- Open authorized PRs as drafts. Use ASD-STE100 Simplified Technical English.
++- Apply **unslop** to all prose, including replies. Apply **technical-writing** to documentation, PR descriptions and commit messages. Apply these rules directly.
  - PR title: `type(scope): subject`.
 diff --git a/pstack/skills/swarm/SKILL.md b/pstack/skills/swarm/SKILL.md
 index cf1deb7..4ad04b9 100644

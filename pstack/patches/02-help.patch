@@ -148,7 +148,7 @@ index 62d7b73..d08ce49 100644
  
 -- `/deslop`, `control-cli`, and `control-ui` ship in the `cursor-team-kit` plugin.
 -- `/loop` and `/create-skill` are Cursor built-ins.
-+- Use `playwright-cli` for browser checks and a terminal for CLI checks.
++- Use Playwright for browser UI behavior, end-to-end user flows, or visual interaction validation. Run CLI checks in a terminal.
  - pstack has no `/orchestrate` skill. If the slash menu shows `/orchestrate`, another plugin provides it.
 @@ -132,5 +110,5 @@ Playbooks are step lists inside `/poteto-mode`, not skills, so they have no slas
  

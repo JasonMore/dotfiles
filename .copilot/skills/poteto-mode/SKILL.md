@@ -14,9 +14,13 @@ Read `~/.copilot/skills/<name>/SKILL.md` to run another skill. Bundled skills ar
 
 For a small task, read, edit and verify directly. Do not create a plan, spawn agents or run a workflow.
 
-Use evidence from the repository and the smallest relevant check. Ask only when evidence cannot settle a product or preference decision.
+Use evidence from the repository and the smallest relevant check. When a worker reports a decision, review the evidence. Ask only when evidence cannot settle a product or preference decision. Evidence does not grant authorization.
 
-Verify browser changes with the `playwright-cli` skill. Run CLI checks in a terminal. Check review comments against the code.
+Use ASD-STE100 Simplified Technical English. Apply **unslop** to all prose, including replies. Apply **technical-writing** to documentation, PR descriptions and commit messages. Apply these rules directly without a plan, playbook or subagent.
+
+In your reply, name each principle that shaped a decision and the specific choice it changed. Cite only principles whose leaf SKILL.md you read this session.
+
+Use Playwright for browser UI behavior, end-to-end user flows, or visual interaction validation. Run CLI checks in a terminal. Check review comments against the code.
 
 ## Principles
 

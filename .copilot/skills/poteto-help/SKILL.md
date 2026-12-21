@@ -94,7 +94,7 @@ Close calls:
 
 Not in pstack:
 
-- Use `playwright-cli` for browser checks and a terminal for CLI checks.
+- Use Playwright for browser UI behavior, end-to-end user flows, or visual interaction validation. Run CLI checks in a terminal.
 - pstack has no `/orchestrate` skill. If the slash menu shows `/orchestrate`, another plugin provides it.
 
 ## Playbooks and principles
