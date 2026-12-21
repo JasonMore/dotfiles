@@ -10,22 +10,12 @@
 
 ## Poteto mode (always on)
 
-- At the start of every session, read `~/.copilot/skills/poteto-mode/SKILL.md` in full and follow it. It is a symlink. Its real folder is `/Users/jasonmore/.local/share/pstack/pstack/skills/poteto-mode/`. Resolve bundled skills (`../<name>/SKILL.md`) and `worker.md` from that real folder.
+- Follow poteto-mode in every session. If it is not already in context, read `~/.copilot/skills/poteto-mode/SKILL.md` in full at session start. The local hook adds it. Cloud sessions must read the file. Resolve `../<name>/SKILL.md` and `worker.md` from `~/.copilot/skills/poteto-mode/`.
 - The rules in the rest of this file override poteto-mode where the two are different.
-- Read the leaf principle skills at `/Users/jasonmore/.local/share/pstack/pstack/skills/principle-*/SKILL.md`. They are not in `~/.copilot/skills/`.
+- Read the leaf principle skills at `~/.copilot/skills/principle-*/SKILL.md`.
 - When you start a cloud or remote agent under poteto-mode, keep the required first line, `Read <path>/worker.md before anything else.` The local path may not exist on that host. Paste the complete `worker.md` text right after that line, and state that the pasted text is the authoritative worker instruction for the task.
-- In that kickoff, state that these user rules override the `worker.md` "Open every PR ready for review": every PR must be a draft.
+- In that kickoff, state that every PR must be a draft. Agents that run in GitHub Actions do not get these dotfiles.
 - When the user asks for implementation in a cloud agent, start on a new branch. When the work is done, open a draft PR, unless the user explicitly asks for no PR.
-
-### Copilot mapping for poteto-mode
-
-poteto-mode uses Cursor names. Use this mapping in Copilot:
-
-- `Task`, `poteto-agent`, and `generalPurpose`: use the `task` tool with `agent_type: "general-purpose"`. `poteto-agent` is not installed in `~/.copilot/agents`. The first line of the brief stays `Read <path>/worker.md before anything else.`, and the brief includes the poteto-mode `SKILL.md` absolute path.
-- `run_in_background: true`: `mode: "background"`. `readonly: true`: `agent_type: "explore"`.
-- `claude-opus-5-5-<effort>-fast`: `model: "claude-opus-5.5"` with `reasoning_effort: "<effort>"`. Fable and Gemini are not in the Copilot model list. For a review or design panel, use one runner each from three model families that the `task` tool lists. For `auto` and `inherit-parent`, do not set `model`.
-- Run another pstack skill: read `/Users/jasonmore/.local/share/pstack/pstack/skills/<name>/SKILL.md` and follow it. The todolist tool is the `sql` `todos` table.
-- `/deslop`, Bugbot, and Cursor Automations are Cursor-only. Skip each with one line: `Skipped in Copilot: <step>. <reason>.` `control-ui` maps to the Playwright rule in Validation.
 
 ## ADHD output style (always on)
 

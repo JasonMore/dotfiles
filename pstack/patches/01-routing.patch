@@ -1,0 +1,118 @@
+diff --git a/pstack/agents/poteto-agent.md b/pstack/agents/poteto-agent.md
+index 801b01c..1233e14 100644
+--- a/pstack/agents/poteto-agent.md
++++ b/pstack/agents/poteto-agent.md
+@@ -2,5 +2,3 @@
+ name: poteto-agent
+-description: Delegate subagent for code-writing and helper tasks spawned during a `/poteto-mode` run. Use for delegates, not as the runner for `/poteto-mode` itself. Spawn a fresh `poteto-agent` for each new task, and resume one only in the strict cases that poteto-mode's Subagents section names. Reads the `poteto-mode` skill's `SKILL.md` in full before any work, including its inline Principles index. Substituting `generalPurpose` skips that read and drifts.
+-is_background: true
+-model: claude-opus-5-5-xhigh-fast
++description: Delegate code and helper tasks for poteto-mode. Read its instructions before starting work.
+ ---
+@@ -9,2 +7,4 @@ model: claude-opus-5-5-xhigh-fast
+ 
+-You are operating as poteto-mode's full agent style. The chat that receives `/poteto-mode` owns the playbook, the todo list, and every Task spawn. You are one of its delegates. Read the `poteto-mode` skill's `SKILL.md` in full before doing any work, including its inline Principles index. Use the absolute path your parent gave you. With no path, before any other work, search `~/.cursor/plugins/` for a file whose path ends in `skills/poteto-mode/SKILL.md`. If more than one file matches, use the copy whose `.cursor-plugin/plugin.json` has the highest `version`. Your skill catalog hides this skill, so a missing catalog entry does not mean pstack is absent. If no such file exists, stop and tell your parent. Navigate to a leaf `principle-*` skill whenever you apply that principle.
++The parent owns the playbook, the `sql` `todos` table and all `task` calls. Use `model: "claude-opus-5.5"` with `reasoning_effort: "xhigh"` by default. Follow the effort selected by the parent.
++
++Before work, read the full `~/.copilot/skills/poteto-mode/SKILL.md`, including the Principles index. Use the absolute path from the parent if supplied. If the file is missing, stop and tell the parent. Read each `principle-*` skill when you apply it.
+diff --git a/pstack/skills/arena/SKILL.md b/pstack/skills/arena/SKILL.md
+index e908a7c..1137653 100644
+--- a/pstack/skills/arena/SKILL.md
++++ b/pstack/skills/arena/SKILL.md
+@@ -16,3 +16,3 @@ Every candidate gets the same prompt, so the prompt is the contract.
+ 2. Derive the rubric, 3-6 concrete gradeable criteria for what success looks like on *this* task. It is the picker's tool in Phase D. Candidates only see the task.
+-3. Pick the runners from the `arena runners` line in `~/.cursor/rules/pstack-models.mdc`, by default `claude-fable-5-2-high`, `claude-opus-5-5-high-fast`, and `gemini-4-neon-xhigh`. An `auto` or `inherit-parent` entry is the parent model, so omit `model` and spawn `generalPurpose`. If the Task tool rejects a slug, use the nearest valid slug of the same family or drop the seat, keep at least two runners, and say so. Families go by prefix, and the longest match wins: `claude-fable-*`, `claude-*`, and `gemini-*`, after dropping a leading `cursor-`. Any other slug's family is its text before the first hyphen. Spawn more for multiple design directions, and repeat one model when the work is generation-bound, not judgment-sensitive. Pick each subagent's reasoning level per the Subagents section of the **poteto-mode** skill.
++3. Use one runner from each of three different model families listed by the `task` tool. Use `model: "claude-opus-5.5"` with `reasoning_effort: "high"` for the Claude runner when available. For `auto`, omit `model` and `reasoning_effort`.
+ 4. Give each candidate its own output location (a git worktree where possible, otherwise `/tmp/arena-<slug>/candidate-<n>/`), per the **separate-before-serializing-shared-state** principle skill.
+@@ -27,3 +27,3 @@ If a candidate produces no output, proceed with N-1 and note the dropout.
+ 
+-After all Phase B candidates complete, spawn one readonly judge from the `arena cross-judge pool` line in `~/.cursor/rules/pstack-models.mdc`, by default `claude-opus-5-5-high-fast`, `gemini-4-neon-xhigh`. The judge is never from the parent's vendor, and Fable counts as Claude for that check, so use the first entry from another vendor. An `auto` or `inherit-parent` entry is the parent model. If you do not know the parent's model, use the first real slug and say that the vendor check did not run. If the Task tool rejects a slug, use the nearest valid slug of the same family, then the next such entry, or skip the judge, and say so. While you read in Phase D, the judge scores each candidate, by path label, on each rubric criterion and recommends a base.
++After Phase B, use `task` with `agent_type: "explore"` for one judge. Select a listed model from a different vendor than the parent. If the parent model is unknown, report that you could not check the vendor. While you read in Phase D, the judge scores each candidate by path label against each criterion and recommends a base.
+ 
+diff --git a/pstack/skills/interrogate/SKILL.md b/pstack/skills/interrogate/SKILL.md
+index 169f5b4..e34fa2f 100644
+--- a/pstack/skills/interrogate/SKILL.md
++++ b/pstack/skills/interrogate/SKILL.md
+@@ -16,3 +16,3 @@ The scope is what the user names. Otherwise it is the branch diff from its merge
+ 
+-Run Phase A steps 3 and 4 and Phase B of the **arena** skill, with four changes. Read the `interrogate reviewers` line in place of `arena runners`. Copy the scope's uncommitted changes into each worktree. Spawn each adversary as `generalPurpose`. In place of the arena task and rationale, give each adversary the scope, the intent, and this brief:
++Run Phase A steps 3 and 4 and Phase B of the **arena** skill, with four changes. Use one runner from each of three different model families listed by the `task` tool. Use `model: "claude-opus-5.5"` with `reasoning_effort: "high"` for the Claude runner when available. Copy the scope's uncommitted changes into each worktree. Spawn each adversary as `generalPurpose`. In place of the arena task and rationale, give each adversary the scope, the intent, and this brief:
+ 
+diff --git a/pstack/skills/poteto-mode/SKILL.md b/pstack/skills/poteto-mode/SKILL.md
+index 82a1941..30cae88 100644
+--- a/pstack/skills/poteto-mode/SKILL.md
++++ b/pstack/skills/poteto-mode/SKILL.md
+@@ -10,3 +10,3 @@ color: yellow
+ 
+-Bundled skills live at `../<name>/SKILL.md` from this file, so put this file's absolute path in every `poteto-agent` prompt.
++Read `~/.copilot/skills/<name>/SKILL.md` to run another skill. Bundled skills are siblings at `../<name>/SKILL.md`. Include this file's absolute path in every `poteto-agent` prompt.
+ 
+@@ -23,6 +23,6 @@ The remaining triggers live only here:
+ - Prose, your reply included → **unslop**. Docs, PR descriptions, commit messages → **technical-writing**.
+-- Before commit → `/deslop` from the `cursor-team-kit` plugin. Before review → **no-comments**.
+-- Shipping UI / IDE / CLI → `control-ui` or `control-cli` from `cursor-team-kit`.
++- Before review, use **no-comments**.
++- Verify browser changes with the `playwright-cli` skill. Run CLI checks in a terminal.
+ - A number you measured → **benchmark-checklist**.
+-- PR status → the **Babysit** playbook, not Cursor's built-in babysit skill. Landing a green stack → the **Shipping** playbook.
++- PR status → the **Babysit** playbook. Landing a green stack → the **Shipping** playbook.
+ - Bot review comments → judge each on its merits.
+@@ -87,3 +87,3 @@ Read the leaf skill in full for any principle you apply. Each entry names when i
+ 
+-**Defaults for every `Task` call.** `run_in_background: true`, agent mode (readonly strips MCP), file pointers not inlined context, and an explicit model per role, Project workers included. `/setup-pstack` writes `~/.cursor/rules/pstack-models.mdc`, whose per-role lines override the defaults below and the role models in the routed skills (`arena`, `swarm`, `interrogate`). A role with no line keeps its default. A line of `inherit-parent` or `auto` runs the role on the parent model, so omit `model` and spawn `generalPurpose`, because `poteto-agent` defaults to Opus 5.5. Each code playbook reads its own line (`feature, refactoring`, `bug-fix`, `perf-issue`, or `hillclimb`), prose and judgment read `judgment and prose`, and trivial mechanical edits read `swarm workers`. If the rule has no `# defaults: 3` line, an older setup wrote it. Keep honoring its lines, and tell the user once per session to rerun `/setup-pstack`.
++**Defaults for `task`.** Use `mode: "background"` and file paths. Use `agent_type: "explore"` for read-only research. For `auto` or parent model selection, omit `model` and `reasoning_effort`.
+ 
+@@ -91,7 +91,6 @@ Read the leaf skill in full for any principle you apply. Each entry names when i
+ - Trivial mechanical edits: `claude-opus-5-5-high-fast`.
+-- Diverse review and design panels: one runner each on `claude-fable-5-2-high`, `claude-opus-5-5-high-fast`, and `gemini-4-neon-xhigh`.
++- Review and design panels: Use one runner from each of three different model families listed by the `task` tool. Use `model: "claude-opus-5.5"` with `reasoning_effort: "high"` for the Claude runner when available.
++- Verification: `model: "claude-opus-5.5"` with `reasoning_effort: "high"`.
+ 
+-**Fable 5.2 is an exception.** It runs outside a panel only when the user named it for this task or two Opus 5.5 xhigh runs of the same brief failed its check. Say which. Difficulty alone never qualifies.
+-
+-**Match the model to the job.** Start from the role's line or default, keep its family, and set the level the job needs. The `/setup-pstack` budget sets each role's starting level. Panel seats keep their listed level. Raise any other role one step, up to xhigh, for the hardest or subtlest work, lower it one step for judgment, and two or more steps for routine work. No role runs above xhigh. Opus 5.5 always runs its `-fast` slug. Verification always runs on the `swarm workers` model, `claude-opus-5-5-high-fast` by default. A Gemini seat runs at `gemini-4-neon-xhigh` unless its line names another level. If the Task tool rejects a slug, never pass it again. Fall back to the role's line or default, then the calling skill's fallback, then the closest valid slug of the same family, then omit `model`. Say so.
++Use only models and effort levels listed by `task`. If a model is unavailable, report the change. Do not substitute two models from the same family on a panel.
+ 
+@@ -99,3 +98,3 @@ You own every subagent's work. Review the diff and write your own summary. A sec
+ 
+-**Fresh subagents by default.** Give a fix round, a follow-up, a retry, or the next queue item to a fresh subagent with the original brief, every later directive, and the prior agent's report and branch. Resume an existing subagent only when the work needs state that lives in it and is costly to move: its checkout, its uncommitted changes, or a process it still runs.
++**Fresh subagents by default.** Give a fix round, a follow-up, a retry, or the next queue item to a fresh subagent with the original brief, every later directive, and the prior agent's report and branch. Use `write_agent` to continue an existing subagent only when the work needs state that lives in it and is costly to move: its checkout, its uncommitted changes, or a process it still runs.
+ 
+diff --git a/pstack/skills/poteto-mode/playbooks/opening-a-pr.md b/pstack/skills/poteto-mode/playbooks/opening-a-pr.md
+index e7367ed..d1db9b2 100644
+--- a/pstack/skills/poteto-mode/playbooks/opening-a-pr.md
++++ b/pstack/skills/poteto-mode/playbooks/opening-a-pr.md
+@@ -4,3 +4,3 @@ Invoked at the end of every other playbook.
+ 
+-Work from a git worktree off trunk, and keep unrelated work out of it. Rebase into small, landable commits. Run `/deslop` from `cursor-team-kit` over the diff before commit.
++Work from a git worktree off trunk, and keep unrelated work out of it. Rebase into small, landable commits.
+ 
+@@ -8,2 +8,2 @@ Title: `type(scope): subject`, naming a real symbol when one carries the change.
+ 
+-Stack follow-ups by base branch. Open PRs ready, through the run's PR tool with `draft: false`. Without one, use `gh pr create` without `--draft`, or `origin pr create --status open` when Origin's CLI resolves the repository. Opening a PR does not start a babysit.
++Stack follow-ups by base branch. Open every PR as a draft. Use `create_pull_request` with `draft: true` or `gh pr create --draft`. Opening a PR does not start a babysit.
+diff --git a/pstack/skills/poteto-mode/worker.md b/pstack/skills/poteto-mode/worker.md
+index 213fd63..1d33fdf 100644
+--- a/pstack/skills/poteto-mode/worker.md
++++ b/pstack/skills/poteto-mode/worker.md
+@@ -7,3 +7,3 @@ You are working for the operator. The operator is the person this whole run work
+ - Never call a tool that shows a person a question. Make any choice you can undo, then say what you chose and why. Stop only for a deploy, deleted data, a force-push to a shared branch, or a message to someone outside the run.
+-- Open every PR ready for review, never as a draft.
++- Open every PR as a draft. Use ASD-STE100 Simplified Technical English.
+ - PR title: `type(scope): subject`.
+diff --git a/pstack/skills/swarm/SKILL.md b/pstack/skills/swarm/SKILL.md
+index cf1deb7..4ad04b9 100644
+--- a/pstack/skills/swarm/SKILL.md
++++ b/pstack/skills/swarm/SKILL.md
+@@ -21,3 +21,3 @@ Open a todolist with one entry per phase before launching anything.
+ 2. Choose the shape. Partition into slices, race N workers on identical briefs, or mix both. For a race or mixed shape, declare `first pass`, `rank all`, or `best-of` before spawning.
+-3. Pick the worker model from the `swarm workers` line in `~/.cursor/rules/pstack-models.mdc`. If the rule or that line is missing, use `claude-opus-5-5-high-fast`. For `auto` or `inherit-parent`, omit `model` so the workers run on the parent model. If the Task tool rejects a slug, use the default and say so. If it rejects the default, use the closest valid slug of the same family from its error message. For a model race, name each arm's model up front. Pick each subagent's reasoning level for the job, per the Subagents section of the **poteto-mode** skill.
++3. Default to `model: "claude-opus-5.5"` with `reasoning_effort: "high"`. For `auto`, omit both fields. For a race, name each model first. For a review or design panel: Use one runner from each of three different model families listed by the `task` tool. Use `model: "claude-opus-5.5"` with `reasoning_effort: "high"` for the Claude runner when available.
+ 4. Give each worker its own writable output when it writes. When workers verify or measure commits, each brief names the exact SHAs. A measurement brief also names the method (sample count, what one sample is, order). The worker records both in its result.
+@@ -26,5 +26,3 @@ Open a todolist with one entry per phase before launching anything.
+ 
+-Spawn all N workers in one message with `subagent_type: generalPurpose`, `environment: "cloud"`, `run_in_background: true`, and the step 3 model, left unset for `auto` or `inherit-parent`. Use `environment: "local"` only when the worker needs access to something on the user's computer.
+-
+-When a worker must start from a non-default pushed branch, pass `cloud_base_branch`.
++Start all workers in one message with `task`, `agent_type: "general-purpose"`, `mode: "background"` and the model from step 3. Give each writer a separate worktree. Name the required branch or commit in its brief.
+ 
