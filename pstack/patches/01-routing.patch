@@ -103,7 +103,7 @@ index 213fd63..1d33fdf 100644
 +- Report failing checks and bugs. Identify problems that also occur on the base branch.
 +- Never prompt the user directly. Stop the affected work and report missing authorization or unresolved product or preference decisions to the parent. Include the evidence. The parent asks the user only when the evidence cannot settle the decision.
 +- Open authorized PRs as drafts. Use ASD-STE100 Simplified Technical English.
-+- Apply **unslop** to all prose, including replies. Apply **technical-writing** to documentation, PR descriptions and commit messages. Apply these rules directly.
++- For all prose, including replies, read and apply `~/.copilot/skills/unslop/SKILL.md`. For documentation, PR descriptions and commit messages, also read and apply `~/.copilot/skills/technical-writing/SKILL.md`. Apply these rules directly.
  - PR title: `type(scope): subject`.
 diff --git a/pstack/skills/swarm/SKILL.md b/pstack/skills/swarm/SKILL.md
 index cf1deb7..4ad04b9 100644

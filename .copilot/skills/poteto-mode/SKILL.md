@@ -16,7 +16,7 @@ For a small task, read, edit and verify directly. Do not create a plan, spawn ag
 
 Use evidence from the repository and the smallest relevant check. When a worker reports a decision, review the evidence. Ask only when evidence cannot settle a product or preference decision. Evidence does not grant authorization.
 
-Use ASD-STE100 Simplified Technical English. Apply **unslop** to all prose, including replies. Apply **technical-writing** to documentation, PR descriptions and commit messages. Apply these rules directly without a plan, playbook or subagent.
+Use ASD-STE100 Simplified Technical English. For all prose, including replies, read and apply `~/.copilot/skills/unslop/SKILL.md`. For documentation, PR descriptions and commit messages, also read and apply `~/.copilot/skills/technical-writing/SKILL.md`. Apply these rules directly without a plan, playbook or subagent.
 
 In your reply, name each principle that shaped a decision and the specific choice it changed. Cite only principles whose leaf SKILL.md you read this session.
 

@@ -1007,8 +1007,8 @@ test_pstack_links_win_after_personal_install() {
 }
 
 test_poteto_hook_context() {
-	local home_dir config event command output mode
-	home_dir="$(fresh_home poteto-hooks)"
+	local home_dir config event command output mode skill
+	home_dir="$(fresh_home 'poteto hooks')"
 	config="${REPO_DIR}/.copilot/hooks/poteto-mode.json"
 	mode="${REPO_DIR}/.copilot/skills/poteto-mode"
 	for event in sessionStart subagentStart; do
@@ -1017,20 +1017,26 @@ test_poteto_hook_context() {
 		assert_equals "${output}" '{}'
 	done
 	mkdir -p "${home_dir}/.copilot/skills"
-	ln -s "${mode}" "${home_dir}/.copilot/skills/poteto-mode"
+	for skill in poteto-mode unslop technical-writing; do
+		ln -s "${REPO_DIR}/.copilot/skills/${skill}" "${home_dir}/.copilot/skills/${skill}"
+		assert_file_exists "${home_dir}/.copilot/skills/${skill}/SKILL.md"
+	done
 	output="$(HOME="${home_dir}" bash -c "$(jq -r '.hooks.sessionStart[0].bash' "${config}")" <<< '{}')" || fail "sessionStart"
-	jq -e --rawfile skill "${mode}/SKILL.md" '
+	jq -e --arg skills "${home_dir}/.copilot/skills" --rawfile skill "${mode}/SKILL.md" '
 		.additionalContext | (split("\n")[0] as $header |
-		($header | contains("always on") and contains("~/.copilot/skills/poteto-mode/SKILL.md") and contains("~/.copilot/skills/<name>/SKILL.md")) and
+		($header | contains("always on") and contains("\($skills)/poteto-mode/SKILL.md") and contains("\($skills)/<name>/SKILL.md")) and
 		. == ($header + "\n" + $skill))' <<< "${output}" >/dev/null || fail "incorrect session context"
-	jq -e '.additionalContext | contains("**unslop**") and contains("**technical-writing**") and
-		contains("ASD-STE100") and contains("specific choice it changed") and contains("read this session") and
+	jq -e '.additionalContext | contains("ASD-STE100") and contains("specific choice it changed") and contains("read this session") and
 		contains("Use Playwright for browser UI behavior")' <<< "${output}" >/dev/null || fail "missing writing, principle or browser rules"
 	if grep -rFq 'playwright-cli' "${mode}" "${REPO_DIR}/.copilot/skills/poteto-help"; then
 		fail "mode or help requires the removed playwright-cli skill"
 	fi
 	output="$(HOME="${home_dir}" bash -c "$(jq -r '.hooks.subagentStart[0].bash' "${config}")" <<< '{}')" || fail "subagentStart"
 	jq -e --rawfile worker "${mode}/worker.md" '.additionalContext == $worker' <<< "${output}" >/dev/null || fail "incorrect worker context"
+	for skill in unslop technical-writing; do
+		grep -Fq "~/.copilot/skills/${skill}/SKILL.md" "${mode}/SKILL.md" || fail "missing session path for ${skill}"
+		grep -Fq "~/.copilot/skills/${skill}/SKILL.md" "${mode}/worker.md" || fail "missing worker path for ${skill}"
+	done
 	jq -e '.additionalContext | contains("Never prompt the user directly") and contains("missing authorization") and
 		contains("product or preference decisions to the parent") and
 		(test("Make any choice you can undo|Stop only for|Hold or block only") | not)' <<< "${output}" >/dev/null || fail "conflicting worker instructions"
