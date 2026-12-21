@@ -16,6 +16,7 @@
 - When you start a cloud or remote agent under poteto-mode, keep the required first line, `Read <path>/worker.md before anything else.` The local path may not exist on that host. Paste the complete `worker.md` text right after that line, and state that the pasted text is the authoritative worker instruction for the task.
 - In that kickoff, state that every PR must be a draft. Agents that run in GitHub Actions do not get these dotfiles.
 - When the user asks for implementation in a cloud agent, start on a new branch. When the work is done, open a draft PR, unless the user explicitly asks for no PR.
+- For all cloud agent work, run the app or development server. In the final report, give the user links they can open to see the pages or states that show the change.
 
 ## ADHD output style (always on)
 
