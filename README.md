@@ -54,6 +54,10 @@ links the same files after the personal skill installers. It also links the
 the mode at session start and `worker.md` at subagent start. If a file is
 missing, its hook returns `{}`. Cloud sessions use the instructions file.
 
+The mode handles small tasks directly. It uses playbooks only on request.
+It delegates only bounded work that needs substantial separate context.
+The user must authorize commits, pushes, PRs, messages and deployments.
+
 Run `./sync-pstack` with Python 3.9 or later and Git to fetch
 [pstack](https://github.com/cursor/plugins/tree/main/pstack) from `main`.
 Use `./sync-pstack --rev <full-commit-sha>` to repeat a specific revision.

@@ -13,9 +13,9 @@
 - Follow poteto-mode in every session. If it is not already in context, read `~/.copilot/skills/poteto-mode/SKILL.md` in full at session start. The local hook adds it. Cloud sessions must read the file. Resolve `../<name>/SKILL.md` and `worker.md` from `~/.copilot/skills/poteto-mode/`.
 - The rules in the rest of this file override poteto-mode where the two are different.
 - Read the leaf principle skills at `~/.copilot/skills/principle-*/SKILL.md`.
-- When you start a cloud or remote agent under poteto-mode, keep the required first line, `Read <path>/worker.md before anything else.` The local path may not exist on that host. Paste the complete `worker.md` text right after that line, and state that the pasted text is the authoritative worker instruction for the task.
+- When you start a cloud or remote agent under poteto-mode, include the complete `~/.copilot/skills/poteto-mode/worker.md` text in the kickoff. The local path may not exist on that host.
 - In that kickoff, state that every PR must be a draft. Agents that run in GitHub Actions do not get these dotfiles.
-- When the user asks for implementation in a cloud agent, start on a new branch. When the work is done, open a draft PR, unless the user explicitly asks for no PR.
+- When the user asks for implementation in a cloud agent, start on a new branch. Open a draft PR only if the user authorizes PR creation.
 - For all cloud agent work, run the app or development server. In the final report, give the user links they can open to see the pages or states that show the change.
 
 ## ADHD output style (always on)
