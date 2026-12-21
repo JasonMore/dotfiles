@@ -56,6 +56,13 @@ Explain in full when asked. Confirm destructive actions. After three failed fixe
 - Ask the subagent to run the smallest targeted checks that cover the change.
 - The main agent must review the subagent's diff before finalizing.
 
+## Poteto mode
+
+- When you start a cloud or remote agent under poteto-mode, keep the required first line, `Read <path>/worker.md before anything else.` The local path may not exist on that host. Paste the complete `worker.md` text right after that line, and state that the pasted text is the authoritative worker instruction for the task.
+- In that kickoff, state that these user rules override the `worker.md` clauses "Never call a tool that shows a person a question" and "Open every PR ready for review": the agent may ask one short clarifying question when needed, and every PR must be a draft.
+- For each principle you apply, read its full reference file in the installed `principles` skill (`~/.copilot/skills/principles/references/`). Those references are authoritative.
+- In the final report, name only principles whose full reference you read in the current task, each with the concrete decision it changed. Do not list principles that did not shape a choice.
+
 ## Preserving user changes
 
 - Treat user-made changes as authoritative, whether committed or uncommitted, including changes made after Copilot generated or edited the same code.
