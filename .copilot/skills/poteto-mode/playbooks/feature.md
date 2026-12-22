@@ -11,6 +11,6 @@
    - **Smallest safe decomposition.** If one worker is best, name why.
 4. Implement the change directly. Delegate only bounded work that benefits from substantial separate context. If you delegate, specify the files, data shape and success criteria. Review the diff. Verify each affected caller.
 5. Verify on the matching surface. "Inconclusive" or wrong-surface is not a pass. Flag it.
-6. Verify each small unit before the next. Commit, push or open a draft PR only as authorized by the user.
+6. Verify each small unit before the next. Commit, push and open a draft PR when the requested outcome includes them.
 
 **Reply:** what you built, what you chose and why, the throughput checkpoint, open decisions. Tables for design alternatives.

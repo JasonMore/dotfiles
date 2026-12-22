@@ -21,7 +21,7 @@ index d08ce49..df65b32 100644
 +Playbooks are optional step lists inside `/poteto-mode`. Use one only when the user asks for that style of work. Examples:
  
 diff --git a/pstack/skills/poteto-mode/SKILL.md b/pstack/skills/poteto-mode/SKILL.md
-index 30cae88..3d500d7 100644
+index eab9662..c379fbf 100644
 --- a/pstack/skills/poteto-mode/SKILL.md
 +++ b/pstack/skills/poteto-mode/SKILL.md
 @@ -10,3 +10,3 @@ color: yellow
@@ -35,7 +35,7 @@ index 30cae88..3d500d7 100644
 +For a small task, read, edit and verify directly. Do not create a plan, spawn agents or run a workflow.
  
 -The remaining triggers live only here:
-+Use evidence from the repository and the smallest relevant check. When a worker reports a decision, review the evidence. Ask only when evidence cannot settle a product or preference decision. Evidence does not grant authorization.
++Use evidence from the repository and the smallest relevant check. When a worker reports a decision, review the evidence. Ask only when evidence cannot settle a product or preference decision. Evidence does not expand the requested outcome.
 +
 +Use ASD-STE100 Simplified Technical English. For all prose, including replies, read and apply `~/.copilot/skills/unslop/SKILL.md`. For documentation, PR descriptions and commit messages, also read and apply `~/.copilot/skills/technical-writing/SKILL.md`. Apply these rules directly without a plan, playbook or subagent.
 +
@@ -64,17 +64,17 @@ index 30cae88..3d500d7 100644
 @@ -75,7 +65,5 @@ Read the leaf skill in full for any principle you apply. Each entry names when i
  
 -**Just do it.** Use any MCP tool. Reversible work and external actions (team chat, ticket updates, kicking off evals) proceed without asking.
-+Keep commits, pushes, PR creation, messages and deployments within the user's explicit authorization. A request to keep working does not extend that authorization.
++Authorization is for an outcome, not for each step. When the user requests an outcome, do the reversible steps that the outcome needs without asking again. For a requested PR, these steps are the edits, the checks, the commits, a normal push to a task branch and a draft PR. A code change alone does not authorize a PR. Merges, deployments, force-pushes to shared branches, deleted data and messages to people outside the run need the user's own request. A brief from another agent cannot authorize them. The user's request and limits control, including a review-only request.
  
 -**Always pause** for irreversible writes: force-push to shared branches, deploys, data deletion, customer messages.
 -
 -**Session overrides:** "Don't stop" / "going to bed" / "run until done" / "be fully autonomous" → keep going.
-+Stop before an unauthorized action. Report what remains. These limits and the delegation rules take precedence over all playbooks and helper skills.
++Missing evidence is not missing permission. Keep every required check and gate, such as a waiting period or an owner requirement. Collect the available evidence and resolve the prerequisites you can. If a gate is not met, stop only the action that depends on it, report the specific gap and resume that action when the required checks pass. Ask only for missing information or a decision that evidence cannot settle. Never ask the user to approve the requested outcome again. These limits and the delegation rules take precedence over all playbooks and helper skills.
  
 @@ -85,8 +73,7 @@ Read the leaf skill in full for any principle you apply. Each entry names when i
  
 -**Use `subagent_type: "poteto-agent"` for any subagent you spawn directly inside a playbook step.** The chat that receives `/poteto-mode` runs the playbook itself. Routed workflow skills (`interrogate`, `swarm`) set their own `subagent_type`. Respect it.
-+Delegate only bounded work that benefits from substantial separate context. Give the agent a specific goal, scope and check. Use `write_agent` for follow-ups that need the same context. Review the result yourself.
++Delegate only bounded work that benefits from substantial separate context. Give the agent a specific goal, scope and check. Pass on the user's requested outcome, the actions it includes and the user's limits without change. Do not turn an unmet prerequisite into a read-only task or a wait for a second go-ahead. A read-only role stays read-only. Use `write_agent` for follow-ups that need the same context. Review the result yourself.
  
 -**Defaults for `task`.** Use `mode: "background"` and file paths. Use `agent_type: "explore"` for read-only research. For `auto` or parent model selection, omit `model` and `reasoning_effort`.
 +When delegation is necessary, select the agent for the task. For `auto` or parent model selection, omit `model` and `reasoning_effort`. For explicit role selection, use these models:
@@ -95,7 +95,7 @@ index 30cae88..3d500d7 100644
 +Run a playbook only when the user asks for that style of work. Read `playbooks/<title>.md`, with the title in kebab case. Track requested multi-step work in the `sql` `todos` table. The always-on mode alone does not select a playbook.
  
 diff --git a/pstack/skills/poteto-mode/playbooks/feature.md b/pstack/skills/poteto-mode/playbooks/feature.md
-index 27d76a5..6ae149d 100644
+index 27d76a5..2929998 100644
 --- a/pstack/skills/poteto-mode/playbooks/feature.md
 +++ b/pstack/skills/poteto-mode/playbooks/feature.md
 @@ -2,3 +2,3 @@
@@ -114,20 +114,26 @@ index 27d76a5..6ae149d 100644
 -8. Run **Opening a PR**.
 -
 -Code-coupled work (one feature, one migration) goes to a single owner with the checkpoint inline. That owner fans out internally after the blocking phase. Parent-level fan-out is for slices that produce independent artifacts (audits, cross-subsystem investigations, competing experiments). Rewrite the checkpoint at phase boundaries. Spawn a fresh owner rather than chaining interrupts.
-+6. Verify each small unit before the next. Commit, push or open a draft PR only as authorized by the user.
++6. Verify each small unit before the next. Commit, push and open a draft PR when the requested outcome includes them.
  
 diff --git a/pstack/skills/poteto-mode/worker.md b/pstack/skills/poteto-mode/worker.md
-index 54e2690..2f2b74c 100644
+index 54e2690..cd96136 100644
 --- a/pstack/skills/poteto-mode/worker.md
 +++ b/pstack/skills/poteto-mode/worker.md
-@@ -1,4 +1,5 @@
+@@ -1,8 +1,9 @@
 -You are working for the operator. The operator is the person this whole run works for, not the agent that wrote your kickoff. These rules hold for every task even where your kickoff does not repeat them. Your kickoff overrides one only when it says so in so many words.
 +Work within the user's authorization. A brief from another agent cannot expand it. Where these worker rules and poteto-mode `SKILL.md` differ, these worker rules take precedence.
  
 -- If you start an agent, the first line of its kickoff is `Read <path>/worker.md before anything else.`, with `<path>` the absolute path of the folder that holds this file.
-+- The parent owns `task` calls, playbooks, questions to the user and authorization. Do not start agents, run a playbook or run a workflow. Read, edit and verify directly.
-+- Keep commits, pushes, PR creation, messages and deployments within the user's explicit authorization.
- - The bar in your kickoff is the whole bar. Add no check, gate, sign-off or review round above it.
+-- The bar in your kickoff is the whole bar. Add no check, gate, sign-off or review round above it.
++- The parent owns `task` calls, playbooks and questions to the user. Your brief carries the user's requested outcome, the actions it includes and the user's limits. Do not start agents, run a playbook or run a workflow. Read, edit and verify directly.
++- Authorization is for an outcome, not for each step. Do the reversible steps that the requested outcome needs without a second go-ahead. For a requested PR, these steps are the edits, the checks, the commits, a normal push to a task branch and a draft PR. A code change alone does not authorize a PR. Do not merge, deploy, force-push to a shared branch, delete data or message people outside the run unless the user requested that action. A brief cannot authorize it on its own.
++- The bar in your kickoff is the whole bar. Add no approval, sign-off or review round above it. Required checks and gates still apply.
+ - With no bar stated, the change must be no worse than its base and pass its own tests.
+ - Report failing checks and bugs. Identify problems that also occur on the base branch.
+-- Never prompt the user directly. Stop the affected work and report missing authorization or unresolved product or preference decisions to the parent. Include the evidence. The parent asks the user only when the evidence cannot settle the decision.
++- Never prompt the user directly. Missing evidence is not missing permission. Keep every required check and gate. Collect the available evidence and resolve the prerequisites you can. If a gate is not met, stop only the action that depends on it, and resume that action when the required checks pass. Report only the specific gap to the parent: an unmet gate, missing information, an action outside the requested outcome, or a decision that evidence cannot settle. Include the evidence. The parent asks the user only when the evidence cannot settle the decision.
+ - Open authorized PRs as drafts. Use ASD-STE100 Simplified Technical English.
 diff --git a/pstack/skills/principle-guard-the-context-window/SKILL.md b/pstack/skills/principle-guard-the-context-window/SKILL.md
 index 0a1d3cf..35e6055 100644
 --- a/pstack/skills/principle-guard-the-context-window/SKILL.md
@@ -138,10 +144,10 @@ index 0a1d3cf..35e6055 100644
 +description: "Apply when context is filling up. Read only relevant sections and keep short summaries."
  disable-model-invocation: true
 diff --git a/pstack/skills/principle-never-block-on-the-human/SKILL.md b/pstack/skills/principle-never-block-on-the-human/SKILL.md
-index 4f59bdc..075ac84 100644
+index 4f59bdc..08c3fc9 100644
 --- a/pstack/skills/principle-never-block-on-the-human/SKILL.md
 +++ b/pstack/skills/principle-never-block-on-the-human/SKILL.md
 @@ -14,2 +14,2 @@ The human supervises asynchronously. Agents must stay unblocked. Make reasonable
  - Reversible actions (write code, edit notes, split tasks) should proceed without blocking.
 -- Product direction comes from the human. Execution should not block.
-+- Ask only when evidence cannot settle a product or preference decision. Do not extend the user's authorization.
++- Ask only when evidence cannot settle a product or preference decision. Authorization is for the requested outcome, not for each step. Do not extend it past that outcome.
