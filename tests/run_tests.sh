@@ -926,6 +926,25 @@ pstack_fixture() {
 	echo "Draft" > pstack/skills/poteto-mode/worker.md
 	git diff > "${dest}/pstack/patches/worker.patch"
 	echo "Ready" > pstack/skills/poteto-mode/worker.md
+	ship_check_fixture
+}
+
+ship_check_fixture() {
+	local matt="${HOME}/matt"
+	mkdir -p "${matt}/copilot/skills/ship-check"
+	printf '%s\n' '---' 'name: ship-check' 'description: Fixture' '---' 'Ship v1' > "${matt}/copilot/skills/ship-check/SKILL.md"
+	echo "other" > "${matt}/unrelated.md"
+	git -C "${matt}" init -q -b main
+	git -C "${matt}" config uploadpack.allowFilter true
+	git -C "${matt}" add . && git -C "${matt}" -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm ship \
+		|| fail "ship-check fixture commit"
+	git config --global "url.file://${matt}.insteadOf" https://github.com/mattcosta7/dotfiles.git
+}
+
+matt_commit() {
+	git -C "${HOME}/matt" add -A && git -C "${HOME}/matt" -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm "$1" \
+		|| fail "matt commit: $1"
+	git -C "${HOME}/matt" rev-parse HEAD
 }
 
 test_pstack_sync_repeats_and_prunes_only_owned_names() {
@@ -948,6 +967,43 @@ test_pstack_sync_repeats_and_prunes_only_owned_names() {
 	"${dest}/sync-pstack" || fail "sync removal"
 	[[ ! -e "${dest}/.copilot/skills/why" ]] || fail "stale skill"
 	assert_file_exists "${dest}/.copilot/skills/unrelated"
+}
+
+test_ship_check_sync_pins_content() {
+	pstack_fixture ship-check-sync
+	local dest="${HOME}/dotfiles" skill="${HOME}/dotfiles/.copilot/skills/ship-check" output status=0 first second pstack
+	first="$(git -C "${HOME}/matt" rev-parse HEAD)"
+	pstack="$(git rev-parse HEAD)"
+	output="$("${dest}/sync-pstack" 2>&1)" || fail "${output}"
+	assert_equals "$(echo "${output}" | tail -1)" "sync-pstack: changed"
+	cmp "${HOME}/matt/copilot/skills/ship-check/SKILL.md" "${skill}/SKILL.md" || fail "ship-check is not a byte copy"
+	assert_contains "$(cat "${skill}/NOTICE.md")" "mattcosta7/dotfiles"
+	assert_contains "$(cat "${skill}/NOTICE.md")" "$(cat "${REPO_DIR}/.copilot/pstack.LICENSE")"
+	[[ ! -e "${dest}/.copilot/skills/unrelated.md" && ! -e "${skill}/unrelated.md" ]] || fail "copied an unrelated file"
+	assert_contains "$(cat "${dest}/pstack/pstack.lock")" "ship-check-revision ${first}"
+	cp -R "${dest}" "${HOME}/before"
+	echo "changed" > "${HOME}/matt/unrelated.md"
+	matt_commit unrelated >/dev/null
+	output="$("${dest}/sync-pstack" 2>&1)" || fail "${output}"
+	assert_equals "$(echo "${output}" | tail -1)" "sync-pstack: unchanged"
+	diff -r "${HOME}/before" "${dest}" || fail "an unrelated commit changed the tree"
+	echo "Ship v2" >> "${HOME}/matt/copilot/skills/ship-check/SKILL.md"
+	second="$(matt_commit update)"
+	output="$("${dest}/sync-pstack" 2>&1)" || fail "${output}"
+	assert_equals "$(echo "${output}" | tail -1)" "sync-pstack: changed"
+	assert_contains "$(cat "${skill}/SKILL.md")" "Ship v2"
+	assert_contains "$(cat "${dest}/pstack/pstack.lock")" "ship-check-revision ${second}"
+	output="$("${dest}/sync-pstack" --rev "${pstack}" --ship-check-rev "${first}" 2>&1)" || fail "${output}"
+	assert_equals "$(echo "${output}" | tail -1)" "sync-pstack: changed"
+	diff -r "${HOME}/before" "${dest}" || fail "pinned repeat did not restore the first copy"
+	output="$("${dest}/sync-pstack" --rev "${pstack}" --ship-check-rev "${first}" 2>&1)" || fail "${output}"
+	assert_equals "$(echo "${output}" | tail -1)" "sync-pstack: unchanged"
+	git -C "${HOME}/matt" rm -q copilot/skills/ship-check/SKILL.md || fail "fixture removal"
+	matt_commit removal >/dev/null
+	output="$("${dest}/sync-pstack" 2>&1)" || status=$?
+	assert_equals "${status}" 1
+	assert_equals "$(echo "${output}" | tail -1)" "sync-pstack: failed"
+	diff -r "${HOME}/before" "${dest}" || fail "failed ship-check sync changed the tree"
 }
 
 test_pstack_patch_failure_preserves_copy() {
@@ -980,7 +1036,7 @@ test_pstack_links_win_after_personal_install() {
 	local home_dir output name path skills=0 agents=0
 	local clashes=(arena benchmark-checklist blast-radius correct create-verification-skill interrogate
 		maintain-verification-skill recall reflect sharpen show-me-your-work statechart tdd teach
-		technical-writing typescript-best-practices unslop why)
+		technical-writing typescript-best-practices unslop why ship-check)
 	home_dir="$(fresh_home pstack-links)"
 	mkdir -p "${home_dir}/.copilot/skills"
 	for name in poteto-mode poteto-help; do
@@ -1016,7 +1072,13 @@ test_poteto_hook_context() {
 		output="$(HOME="${home_dir}" bash -c "${command}" <<< '{}')" || fail "${event} with missing files"
 		assert_equals "${output}" '{}'
 	done
-	mkdir -p "${home_dir}/.copilot/skills"
+	command="$(jq -r '.hooks.subagentStart[0].bash' "${config}")"
+	mkdir -p "${home_dir}/.copilot/skills/poteto-mode"
+	echo "mode" > "${home_dir}/.copilot/skills/poteto-mode/SKILL.md"
+	assert_equals "$(HOME="${home_dir}" bash -c "${command}" <<< '{}')" '{}'
+	: > "${home_dir}/.copilot/skills/poteto-mode/worker.md"
+	assert_equals "$(HOME="${home_dir}" bash -c "${command}" <<< '{}')" '{}'
+	rm -rf "${home_dir}/.copilot/skills/poteto-mode"
 	for skill in poteto-mode unslop technical-writing; do
 		ln -s "${REPO_DIR}/.copilot/skills/${skill}" "${home_dir}/.copilot/skills/${skill}"
 		assert_file_exists "${home_dir}/.copilot/skills/${skill}/SKILL.md"
@@ -1032,7 +1094,15 @@ test_poteto_hook_context() {
 		fail "mode or help requires the removed playwright-cli skill"
 	fi
 	output="$(HOME="${home_dir}" bash -c "$(jq -r '.hooks.subagentStart[0].bash' "${config}")" <<< '{}')" || fail "subagentStart"
-	jq -e --rawfile worker "${mode}/worker.md" '.additionalContext == $worker' <<< "${output}" >/dev/null || fail "incorrect worker context"
+	jq -e --arg skills "${home_dir}/.copilot/skills" --rawfile skill "${mode}/SKILL.md" --rawfile worker "${mode}/worker.md" '
+		.additionalContext | (split("\n")[0] as $header |
+		($header | contains("\($skills)/poteto-mode/SKILL.md") and contains("\($skills)/poteto-mode/worker.md") and
+			contains("\($skills)/<name>/SKILL.md") and contains("worker rules take precedence") and
+			contains("parent owns task calls, playbooks, questions to the user and authorization")) and
+		. == ($header + "\n<poteto-mode>\n" + $skill + "</poteto-mode>\n<worker-rules precedence=\"highest\">\n" + $worker + "</worker-rules>\n"))' \
+		<<< "${output}" >/dev/null || fail "incorrect subagent context"
+	grep -Fq "these worker rules take precedence" "${mode}/worker.md" || fail "worker precedence"
+	grep -Fq 'The parent owns `task` calls, playbooks, questions to the user and authorization' "${mode}/worker.md" || fail "worker owner rule"
 	for skill in unslop technical-writing; do
 		grep -Fq "~/.copilot/skills/${skill}/SKILL.md" "${mode}/SKILL.md" || fail "missing session path for ${skill}"
 		grep -Fq "~/.copilot/skills/${skill}/SKILL.md" "${mode}/worker.md" || fail "missing worker path for ${skill}"
@@ -1047,6 +1117,7 @@ test_poteto_hook_context() {
 mkdir -p "${SCRATCH_ROOT}"
 
 run_test test_pstack_sync_repeats_and_prunes_only_owned_names
+run_test test_ship_check_sync_pins_content
 run_test test_pstack_patch_failure_preserves_copy
 run_test test_pstack_rejects_unmapped_term
 run_test test_pstack_links_win_after_personal_install

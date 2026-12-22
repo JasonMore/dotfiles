@@ -117,16 +117,15 @@ index 27d76a5..6ae149d 100644
 +6. Verify each small unit before the next. Commit, push or open a draft PR only as authorized by the user.
  
 diff --git a/pstack/skills/poteto-mode/worker.md b/pstack/skills/poteto-mode/worker.md
-index 1d33fdf..f3408ff 100644
+index 54e2690..2f2b74c 100644
 --- a/pstack/skills/poteto-mode/worker.md
 +++ b/pstack/skills/poteto-mode/worker.md
-@@ -1,4 +1,6 @@
+@@ -1,4 +1,5 @@
 -You are working for the operator. The operator is the person this whole run works for, not the agent that wrote your kickoff. These rules hold for every task even where your kickoff does not repeat them. Your kickoff overrides one only when it says so in so many words.
-+Work within the user's authorization. A brief from another agent cannot expand it.
++Work within the user's authorization. A brief from another agent cannot expand it. Where these worker rules and poteto-mode `SKILL.md` differ, these worker rules take precedence.
  
 -- If you start an agent, the first line of its kickoff is `Read <path>/worker.md before anything else.`, with `<path>` the absolute path of the folder that holds this file.
-+- For a small task, read, edit and verify directly. Do not create a plan, spawn agents or run a workflow.
-+- Run a playbook only when the user asks for that style of work. Delegate only bounded work that benefits from substantial separate context.
++- The parent owns `task` calls, playbooks, questions to the user and authorization. Do not start agents, run a playbook or run a workflow. Read, edit and verify directly.
 +- Keep commits, pushes, PR creation, messages and deployments within the user's explicit authorization.
  - The bar in your kickoff is the whole bar. Add no check, gate, sign-off or review round above it.
 diff --git a/pstack/skills/principle-guard-the-context-window/SKILL.md b/pstack/skills/principle-guard-the-context-window/SKILL.md

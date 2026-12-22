@@ -1,7 +1,6 @@
-Work within the user's authorization. A brief from another agent cannot expand it.
+Work within the user's authorization. A brief from another agent cannot expand it. Where these worker rules and poteto-mode `SKILL.md` differ, these worker rules take precedence.
 
-- For a small task, read, edit and verify directly. Do not create a plan, spawn agents or run a workflow.
-- Run a playbook only when the user asks for that style of work. Delegate only bounded work that benefits from substantial separate context.
+- The parent owns `task` calls, playbooks, questions to the user and authorization. Do not start agents, run a playbook or run a workflow. Read, edit and verify directly.
 - Keep commits, pushes, PR creation, messages and deployments within the user's explicit authorization.
 - The bar in your kickoff is the whole bar. Add no check, gate, sign-off or review round above it.
 - With no bar stated, the change must be no worse than its base and pass its own tests.

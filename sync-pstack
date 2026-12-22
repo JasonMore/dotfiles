@@ -17,6 +17,21 @@ DEST = ROOT / ".copilot"
 LOCK = OVERLAY / "pstack.lock"
 REPO = "https://github.com/cursor/plugins.git"
 GENERATOR = "scripts/generate-pstack-harness-trees.mjs"
+# Copy one standalone file only. Pin it by content, so unrelated commits do not change the lock.
+SHIP_CHECK_REPO = "https://github.com/mattcosta7/dotfiles.git"
+SHIP_CHECK_PATH = "copilot/skills/ship-check/SKILL.md"
+SHIP_CHECK_NOTICE = f"""# ship-check notice
+
+`SKILL.md` is a copy of `{SHIP_CHECK_PATH}` from
+https://github.com/mattcosta7/dotfiles by mattcosta7. It is adapted from the
+Shipping playbook in pstack by Lauren Tan. Run `sync-pstack` to update it. Do
+not edit it here. The pinned commit is in `pstack/pstack.lock` in the dotfiles
+repository.
+
+The pstack license follows.
+
+"""
+PINS = ("repo", "revision", "ship-check-repo", "ship-check-revision")
 
 # Apply after the structural patches. Only rewrite Markdown, never code or fixtures.
 RULES = [
@@ -61,14 +76,14 @@ def git(directory, *args):
     return subprocess.check_output(["git", *args], cwd=directory, text=True).strip()
 
 
-def checkout(directory, ref):
+def checkout(directory, repo, ref, label, *paths):
+    directory.mkdir(exist_ok=True)
     git(directory, "init", "-q")
-    git(directory, "remote", "add", "origin", REPO)
+    git(directory, "remote", "add", "origin", repo)
     git(directory, "fetch", "-q", "--depth=1", "--filter=blob:none", "origin", ref)
     sha = git(directory, "rev-parse", "FETCH_HEAD^{commit}")
-    print(f"Upstream: {sha}", flush=True)
-    git(directory, "sparse-checkout", "set", "--no-cone", "/pstack/skills/",
-        "/pstack/agents/", "/pstack/LICENSE", "/" + GENERATOR)
+    print(f"{label}: {sha}", flush=True)
+    git(directory, "sparse-checkout", "set", "--no-cone", *paths)
     git(directory, "checkout", "-q", "--detach", sha)
     for path in directory.rglob("*"):
         if path.is_symlink():
@@ -120,6 +135,16 @@ def apply_overlay(directory):
     return tree
 
 
+def add_ship_check(tree, source):
+    skill = tree / "skills/ship-check"
+    if skill.exists():
+        raise ValueError("pstack now has ship-check. Review both sources before syncing.")
+    text = (source / SHIP_CHECK_PATH).read_text()
+    skill.mkdir()
+    (skill / "SKILL.md").write_text(text)
+    (skill / "NOTICE.md").write_text(SHIP_CHECK_NOTICE + (tree / "pstack.LICENSE").read_text())
+
+
 def check(tree, patterns):
     for skill in (tree / "skills").iterdir():
         if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", skill.name):
@@ -161,13 +186,16 @@ def digest(path):
     return result.hexdigest()
 
 
-def publish(tree, sha):
+def publish(tree, sha, ship_sha):
     paths = [tree / "pstack.LICENSE", *tree.glob("skills/*"), *tree.glob("agents/*")]
     new = {str(path.relative_to(tree)): digest(path) for path in sorted(paths)}
-    old = {}
+    old, pins = {}, {}
     if LOCK.exists():
-        for line in LOCK.read_text().splitlines()[2:]:
+        for line in LOCK.read_text().splitlines():
             name, checksum = line.split()
+            if name in PINS:
+                pins[name] = checksum
+                continue
             if not re.fullmatch(r"skills/[a-z0-9-]+|agents/[a-z0-9-]+\.agent\.md|pstack\.LICENSE", name):
                 raise ValueError(f"Invalid locked name: {name}")
             old[name] = checksum
@@ -182,7 +210,9 @@ def publish(tree, sha):
         if name in old and (not target.exists() or digest(target) != old[name]):
             raise ValueError(f"Local changes in {target}. Review before syncing.")
 
-    lock = f"repo {REPO}\nrevision {sha}\n"
+    if "ship-check-revision" in pins and old.get("skills/ship-check") == new["skills/ship-check"]:
+        ship_sha = pins["ship-check-revision"]
+    lock = f"repo {REPO}\nrevision {sha}\nship-check-repo {SHIP_CHECK_REPO}\nship-check-revision {ship_sha}\n"
     lock += "".join(f"{name} {checksum}\n" for name, checksum in new.items())
     if LOCK.exists() and LOCK.read_text() == lock:
         return "unchanged"
@@ -214,18 +244,25 @@ def publish(tree, sha):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--rev", help="Full upstream commit SHA (default: main)")
+    parser.add_argument("--rev", help="Full pstack commit SHA (default: main)")
+    parser.add_argument("--ship-check-rev", help="Full mattcosta7/dotfiles commit SHA (default: main)")
     args = parser.parse_args()
-    if args.rev is not None and not re.fullmatch("[0-9a-f]{40}", args.rev):
-        raise ValueError("--rev requires a full commit SHA")
+    for rev in (args.rev, args.ship_check_rev):
+        if rev is not None and not re.fullmatch("[0-9a-f]{40}", rev):
+            raise ValueError("--rev and --ship-check-rev require a full commit SHA")
     os.environ["GIT_TERMINAL_PROMPT"] = "0"
     with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
         directory = Path(tmp)
-        sha = checkout(directory, args.rev or "refs/heads/main")
+        sha = checkout(directory, REPO, args.rev or "refs/heads/main", "Upstream", "/pstack/skills/",
+                       "/pstack/agents/", "/pstack/LICENSE", "/" + GENERATOR)
+        source = directory / "ship-check-source"
+        ship_sha = checkout(source, SHIP_CHECK_REPO, args.ship_check_rev or "refs/heads/main",
+                            "Ship-check", "/" + SHIP_CHECK_PATH)
         patterns = term_patterns(directory)
         tree = apply_overlay(directory)
+        add_ship_check(tree, source)
         check(tree, patterns)
-        return publish(tree, sha)
+        return publish(tree, sha, ship_sha)
 
 
 if __name__ == "__main__":

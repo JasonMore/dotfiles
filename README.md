@@ -51,8 +51,11 @@ gets real files in `.copilot/skills` and `.copilot/agents` without running `inst
 GitHub Actions sessions do not get dotfiles. Locally and in Codespaces, `./install`
 links the same files after the personal skill installers. It also links the
 [Copilot CLI hooks](.copilot/hooks/poteto-mode.json). They use `jq` to load
-the mode at session start and `worker.md` at subagent start. If a file is
-missing, its hook returns `{}`. Cloud sessions use the instructions file.
+the mode at session start. At subagent start, they load the full mode, then the
+full `worker.md`, with absolute skill paths. The worker rules take precedence,
+and the parent owns `task` calls, playbooks, questions and authorization. If a
+file is missing or empty, the subagent hook returns `{}`. Cloud and remote
+kickoffs paste the same two files, because the hooks may not run there.
 
 The mode handles small tasks directly. It uses playbooks only on request.
 It delegates only bounded work that needs substantial separate context.
@@ -66,6 +69,18 @@ rules in [sync-pstack](sync-pstack) for simple names. Do not edit the generated
 files. The sync omits the model setup wizard and keeps the [MIT license](.copilot/pstack.LICENSE).
 It compares the upstream `TERMS` list with [the reviewed copy](pstack/terms.js)
 without running upstream code. Review any changes to that list before updating it.
+
+The sync also copies the standalone
+[`ship-check` skill](https://github.com/mattcosta7/dotfiles/blob/main/copilot/skills/ship-check/SKILL.md)
+from `mattcosta7/dotfiles` `main` into `.copilot/skills/ship-check`, with a
+`NOTICE.md` that gives attribution and the pstack MIT license. It copies no
+other file from that repository. The lock pins its commit. Commits that do not
+change the file do not change the lock. The installer links it like the other
+locked names, so it replaces the older `JasonMore/ai-skills` link. When the
+`ship-check` dynamic workflow is not available, follow the manual steps in the
+skill. To repeat the locked
+revisions, run `./sync-pstack --rev <revision> --ship-check-rev <ship-check-revision>`
+with the two SHAs from the [lock](pstack/pstack.lock).
 
 | Exit | Last line | Daily automation |
 | --- | --- | --- |
