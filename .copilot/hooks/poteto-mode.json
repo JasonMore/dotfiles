@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      {
+        "type": "command",
+        "bash": "skills=\"$HOME/.copilot/skills\"; file=\"$skills/poteto-mode/SKILL.md\"; if [ -f \"$file\" ]; then jq -Rs --arg skills \"$skills\" '{additionalContext: (\"Poteto mode is always on. Source: \\($skills)/poteto-mode/SKILL.md. Resolve bundled skills at \\($skills)/<name>/SKILL.md.\\n\" + .)}' \"$file\"; else echo '{}'; fi",
+        "timeoutSec": 5
+      }
+    ],
+    "subagentStart": [
+      {
+        "type": "command",
+        "bash": "file=\"$HOME/.copilot/skills/poteto-mode/worker.md\"; if [ -f \"$file\" ]; then jq -Rs '{additionalContext: .}' \"$file\"; else echo '{}'; fi",
+        "timeoutSec": 5
+      }
+    ]
+  }
+}

@@ -29,6 +29,9 @@ mkdir -p "${HOME}/.copilot/skills"
 if [[ ! -L "${HOME}/.copilot/skills/example-skill" ]]; then
 	ln -s "$(dirname "$0")/skills/example-skill" "${HOME}/.copilot/skills/example-skill"
 fi
+for skill in ${MOCK_PERSONAL_LINKS:-}; do
+	ln -sfn "${HOME}/.local/share/ai-skills-upstream/${skill}" "${HOME}/.copilot/skills/${skill}"
+done
 INSTALL_EOF
 		chmod +x "${target}/install"
 	fi

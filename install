@@ -13,8 +13,7 @@ set -euo pipefail
 # etc). These must never abort the whole install. Each optional step is run
 # through run_optional_step, which reports the exact step name and exit
 # status on failure and then continues to the next step. Personal AI skills
-# are installed last (still as an optional step) so they remain authoritative
-# even if an earlier optional integration fails.
+# are the last optional step. Local pstack links take precedence after that.
 # ---------------------------------------------------------------------------
 
 OPTIONAL_FAILURES=()
@@ -377,11 +376,36 @@ if [[ -z "${CODESPACES:-}" ]]; then
 	run_optional_step "Excalidraw CLI" install_excalidraw_cli
 fi
 
-# Install personal skills last so external installers cannot overwrite them.
+# Run the personal installer after all other external installers.
 # Kept optional (like the other external integrations) so a failure here
 # still leaves the rest of the install intact and reruns cleanly.
 run_optional_step "Personal AI skills sync" install_personal_ai_skills_sync
 run_optional_step "Personal AI skills install" install_personal_ai_skills_run
+
+# Both personal installers can change these links. Link the locked names last.
+for dir in skills agents hooks; do
+	if [[ -L "${HOME}/.copilot/${dir}" ]]; then
+		echo "[dotfiles] Error: ~/.copilot/${dir} is a symlink; cannot install pstack" >&2
+		exit 1
+	fi
+	mkdir -p "${HOME}/.copilot/${dir}"
+done
+link_pstack() {
+	local source_path="${DOTFILES_DIR}/.copilot/$1"
+	local target="${HOME}/.copilot/$1"
+	if [[ ! -e "${source_path}" || ( -e "${target}" && ! -L "${target}" ) ]]; then
+		echo "[dotfiles] Error: check ${source_path} and ${target}; cannot link pstack" >&2
+		exit 1
+	fi
+	ln -sfn "${source_path}" "${target}"
+}
+while read -r path _; do
+	if [[ "${path}" =~ ^(skills/[a-z0-9-]+|agents/[a-z0-9-]+\.agent\.md)$ ]]; then
+		link_pstack "${path}"
+	fi
+done < "${DOTFILES_DIR}/pstack/pstack.lock"
+link_pstack hooks/poteto-mode.json
+echo "[dotfiles] Linked pstack skills, agents and hooks"
 
 if [[ ${#OPTIONAL_FAILURES[@]} -gt 0 ]]; then
 	echo ""
