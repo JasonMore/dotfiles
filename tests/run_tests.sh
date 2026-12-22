@@ -1122,15 +1122,25 @@ test_requested_pr_outcome_carries_through_delegation() {
 		|| fail "subagentStart"
 	# A requested PR carries its steps to the worker. Gates stay, and only the dependent action waits for them.
 	jq -e '.additionalContext |
-		contains("a normal push to a task branch and a draft PR") and contains("without a second go-ahead") and
+		contains("a normal push to a task branch and the PR") and contains("without a second go-ahead") and
 		contains("Missing evidence is not missing permission") and contains("resolve the prerequisites you can") and
 		contains("resume that action when the required checks pass") and contains("A brief cannot authorize it on its own") and
 		(test("explicit authorization|only as authorized|report missing authorization") | not)' <<< "${output}" >/dev/null \
 		|| fail "subagent guidance is step-based"
+	# The base repository owner sets the PR state in every place that opens a PR.
+	jq -e '.additionalContext | contains("ready for review when the base repository owner is `JasonMore`") and
+		contains("as a draft for all other owners") and contains("not the PR author or the source fork. Ignore case") and
+		contains("except implementation work in a cloud sandbox, which always opens one") and (contains("PRs as drafts") | not)' \
+		<<< "${output}" >/dev/null || fail "worker PR state"
+	grep -Fq 'For `JasonMore`, open the PR ready for review. Use `create_pull_request` with `draft` set to `false`, or `gh pr create` without `--draft`' \
+		"${REPO_DIR}/.copilot/skills/poteto-mode/playbooks/opening-a-pr.md" || fail "playbook PR state"
 	grep -Fq "Pass on the user's requested outcome, the actions it includes and the user's limits without change" \
 		"${REPO_DIR}/.copilot/copilot-instructions.md" || fail "cloud kickoff drops the outcome"
-	grep -Fq "always open a draft PR, even when the user does not ask for one" \
-		"${REPO_DIR}/.copilot/copilot-instructions.md" || fail "cloud agents skip the draft PR"
+	grep -Fq "always open a PR, even when the user does not ask for one. Set its state by the PR state rule" \
+		"${REPO_DIR}/.copilot/copilot-instructions.md" || fail "cloud agents skip the PR"
+	grep -Fq "This is the user's standing choice for the initial state of every PR. The owner rule selects the state, including when you use the \`create-pr\` or \`github-repo-instructions\` skill" "${REPO_DIR}/.copilot/copilot-instructions.md" \
+		|| fail "PR state rule"
+	if grep -Fq "Always open pull requests as drafts" "${REPO_DIR}/.copilot/copilot-instructions.md"; then fail "draft-only rule"; fi
 }
 
 # --- run all tests -----------------------------------------------------

@@ -79,7 +79,7 @@ index 82a1941..30cae88 100644
 +**Fresh subagents by default.** Give a fix round, a follow-up, a retry, or the next queue item to a fresh subagent with the original brief, every later directive, and the prior agent's report and branch. Use `write_agent` to continue an existing subagent only when the work needs state that lives in it and is costly to move: its checkout, its uncommitted changes, or a process it still runs.
  
 diff --git a/pstack/skills/poteto-mode/playbooks/opening-a-pr.md b/pstack/skills/poteto-mode/playbooks/opening-a-pr.md
-index e7367ed..d1db9b2 100644
+index e7367ed..923f0ac 100644
 --- a/pstack/skills/poteto-mode/playbooks/opening-a-pr.md
 +++ b/pstack/skills/poteto-mode/playbooks/opening-a-pr.md
 @@ -4,3 +4,3 @@ Invoked at the end of every other playbook.
@@ -90,9 +90,9 @@ index e7367ed..d1db9b2 100644
 @@ -8,2 +8,2 @@ Title: `type(scope): subject`, naming a real symbol when one carries the change.
  
 -Stack follow-ups by base branch. Open PRs ready, through the run's PR tool with `draft: false`. Without one, use `gh pr create` without `--draft`, or `origin pr create --status open` when Origin's CLI resolves the repository. Opening a PR does not start a babysit.
-+Stack follow-ups by base branch. Open every PR as a draft. Use `create_pull_request` with `draft: true` or `gh pr create --draft`. Opening a PR does not start a babysit.
++Stack follow-ups by base branch. Use the base repository owner, not the PR author or the source fork. Ignore case. For `JasonMore`, open the PR ready for review. Use `create_pull_request` with `draft` set to `false`, or `gh pr create` without `--draft`. For all other owners, including `github`, open the PR as a draft. Use `create_pull_request` with `draft: true`, or `gh pr create --draft`. Opening a PR does not start a babysit.
 diff --git a/pstack/skills/poteto-mode/worker.md b/pstack/skills/poteto-mode/worker.md
-index 213fd63..1d33fdf 100644
+index 213fd63..3402ab4 100644
 --- a/pstack/skills/poteto-mode/worker.md
 +++ b/pstack/skills/poteto-mode/worker.md
 @@ -5,5 +5,6 @@ You are working for the operator. The operator is the person this whole run work
@@ -102,7 +102,7 @@ index 213fd63..1d33fdf 100644
 -- Open every PR ready for review, never as a draft.
 +- Report failing checks and bugs. Identify problems that also occur on the base branch.
 +- Never prompt the user directly. Stop the affected work and report missing authorization or unresolved product or preference decisions to the parent. Include the evidence. The parent asks the user only when the evidence cannot settle the decision.
-+- Open authorized PRs as drafts. Use ASD-STE100 Simplified Technical English.
++- Open an authorized PR ready for review when the base repository owner is `JasonMore`. Open it as a draft for all other owners. Use the base repository owner, not the PR author or the source fork. Ignore case. Use ASD-STE100 Simplified Technical English.
 +- For all prose, including replies, read and apply `~/.copilot/skills/unslop/SKILL.md`. For documentation, PR descriptions and commit messages, also read and apply `~/.copilot/skills/technical-writing/SKILL.md`. Apply these rules directly.
  - PR title: `type(scope): subject`.
 diff --git a/pstack/skills/swarm/SKILL.md b/pstack/skills/swarm/SKILL.md
