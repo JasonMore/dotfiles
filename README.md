@@ -61,12 +61,14 @@ kickoffs paste the same two files, because the hooks may not run there.
 The mode handles small tasks directly. It uses playbooks only on request.
 It delegates only bounded work that needs substantial separate context.
 Authorization is for an outcome, not for each step. A requested PR includes
-the edits, checks, commits, a normal push to a task branch and a draft PR,
-with no second go-ahead. Required checks and gates, such as a waiting period
+the edits, checks, commits, a normal push to a task branch and the PR,
+with no second go-ahead. The owner of the base repository sets the PR state.
+PRs to `JasonMore` repositories open ready for review. PRs to `github` and all
+other owners open as drafts. Required checks and gates, such as a waiting period
 or an owner requirement, still hold. An unmet gate stops only the dependent
 action, which resumes when the required checks pass. Merges, deployments and
 messages outside the run need the user's own request. A brief from another
-agent cannot authorize them. Cloud agents always open a draft PR for
+agent cannot authorize them. Cloud agents always open a PR for
 implementation work, so the user can see the work.
 
 Run `./sync-pstack` with Python 3.9 or later and Git to fetch
@@ -94,10 +96,10 @@ with the two SHAs from the [lock](pstack/pstack.lock).
 | --- | --- | --- |
 | 0 | `sync-pstack: unchanged` | Stop. |
 | 0 | `sync-pstack: changed` | Run `tests/run_tests.sh`. Push the synced files and [lock](pstack/pstack.lock) to `main` only if all checks pass. |
-| 1 | `sync-pstack: failed` | Do not push to `main`. Open a draft PR with the revision, error and proposed fix. |
+| 1 | `sync-pstack: failed` | Stop. Do not push and do not open a PR. Report the revision and the error. |
 
 The script does not commit or push. Patch and check failures leave the old copy
-in place. Use a draft PR for test failures too. The lock records names and
+in place. Test failures also stop the run with a report, with no push and no PR. The lock records names and
 checksums so the sync can remove obsolete entries without changing other skills.
 
 ## Mergiraf
