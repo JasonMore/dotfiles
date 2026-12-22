@@ -50,6 +50,7 @@ Explain in full when asked.
 
 - When `CODESPACES` is set to a non-empty value, use the current repository checkout.
 - Do not use the `workspace` helper or create Git worktrees in a Codespace.
+- When you choose a remote host for a repository owned by `github` (ignore case), look for a live Codespace first. A live Codespace is running and usable, and has a verified checkout of the target repository as its main or a secondary repository. A running `github/github` Codespace can serve both `github/github` (`/workspaces/github`) and `github/github-ui` (`/workspaces/github-ui`). For `github/github-ui`, check `github/github` Codespaces too, not only `github/github-ui` Codespaces. A stopped Codespace is not live. Start the coding agent directly in that Codespace. Use a cloud agent only when no live Codespace is suitable. This preference does not move local work or override a host that the user names.
 
 ## Commenting on PRs and Issues
 - **REQUIRED:** Any time you comment as me on a PR or issue, prepend the message with `[from copilot-cli]`.
