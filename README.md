@@ -64,8 +64,10 @@ Authorization is for an outcome, not for each step. A requested PR includes
 the edits, checks, commits, a normal push to a task branch and a draft PR,
 with no second go-ahead. Required checks and gates, such as a waiting period
 or an owner requirement, still hold. An unmet gate stops only the dependent
-action, which resumes when the required checks pass. Merges, deployments and messages outside the run need the user's own
-request. A brief from another agent cannot authorize them.
+action, which resumes when the required checks pass. Merges, deployments and
+messages outside the run need the user's own request. A brief from another
+agent cannot authorize them. Cloud agents always open a draft PR for
+implementation work, so the user can see the work.
 
 Run `./sync-pstack` with Python 3.9 or later and Git to fetch
 [pstack](https://github.com/cursor/plugins/tree/main/pstack) from `main`.

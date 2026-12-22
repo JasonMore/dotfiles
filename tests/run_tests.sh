@@ -1129,6 +1129,8 @@ test_requested_pr_outcome_carries_through_delegation() {
 		|| fail "subagent guidance is step-based"
 	grep -Fq "Pass on the user's requested outcome, the actions it includes and the user's limits without change" \
 		"${REPO_DIR}/.copilot/copilot-instructions.md" || fail "cloud kickoff drops the outcome"
+	grep -Fq "always open a draft PR, even when the user does not ask for one" \
+		"${REPO_DIR}/.copilot/copilot-instructions.md" || fail "cloud agents skip the draft PR"
 }
 
 # --- run all tests -----------------------------------------------------

@@ -14,8 +14,8 @@
 - The rules in the rest of this file override poteto-mode where the two are different.
 - Read the leaf principle skills at `~/.copilot/skills/principle-*/SKILL.md`.
 - When you start a cloud or remote agent under poteto-mode, the local `subagentStart` hook may not run. Give the kickoff the same content as that hook: the complete text of `~/.copilot/skills/poteto-mode/SKILL.md`, then the complete text of `~/.copilot/skills/poteto-mode/worker.md`. State that the worker rules take precedence where the two differ, and that the parent owns `task` calls, playbooks and questions to the user. Pass on the user's requested outcome, the actions it includes and the user's limits without change. Do not rely on local paths. The host may not have them.
-- In that kickoff, state that every PR must be a draft. Agents that run in GitHub Actions do not get these dotfiles.
-- When the user asks for implementation in a cloud agent, start on a new branch. Open a draft PR when the requested outcome includes a PR.
+- In that kickoff, state that the user's standing request includes a draft PR for the work, and that every PR must be a draft. Agents that run in GitHub Actions do not get these dotfiles.
+- For implementation work in a cloud agent, start on a new branch and always open a draft PR, even when the user does not ask for one. The draft PR is how the user sees the work.
 - For all cloud agent work, run the app or development server. In the final report, give the user links they can open to see the pages or states that show the change.
 
 ## ADHD output style (always on)
