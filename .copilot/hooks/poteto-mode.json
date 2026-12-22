@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      {
+        "type": "command",
+        "bash": "skills=\"$HOME/.copilot/skills\"; file=\"$skills/poteto-mode/SKILL.md\"; if [ -f \"$file\" ]; then jq -Rs --arg skills \"$skills\" '{additionalContext: (\"Poteto mode is always on. Source: \\($skills)/poteto-mode/SKILL.md. Resolve bundled skills at \\($skills)/<name>/SKILL.md.\\n\" + .)}' \"$file\"; else echo '{}'; fi",
+        "timeoutSec": 5
+      }
+    ],
+    "subagentStart": [
+      {
+        "type": "command",
+        "bash": "skills=\"$HOME/.copilot/skills\"; mode=\"$skills/poteto-mode\"; if [ -s \"$mode/SKILL.md\" ] && [ -s \"$mode/worker.md\" ]; then jq -n --arg skills \"$skills\" --rawfile mode \"$mode/SKILL.md\" --rawfile worker \"$mode/worker.md\" '{additionalContext: (\"Poteto mode is on for this subagent. Mode: \\($skills)/poteto-mode/SKILL.md. Worker rules: \\($skills)/poteto-mode/worker.md. Resolve skills at \\($skills)/<name>/SKILL.md. Both files follow in full. Where they differ, the worker rules take precedence. The parent owns task calls, playbooks, questions to the user and authorization.\\n<poteto-mode>\\n\" + $mode + \"</poteto-mode>\\n<worker-rules precedence=\\\"highest\\\">\\n\" + $worker + \"</worker-rules>\\n\")}'; else echo '{}'; fi",
+        "timeoutSec": 5
+      }
+    ]
+  }
+}

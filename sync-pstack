@@ -1,0 +1,275 @@
+#!/usr/bin/env python3
+"""Build the Copilot copy of pstack without running code from the upstream checkout."""
+
+import argparse
+import hashlib
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+
+
+ROOT = Path(__file__).resolve().parent
+OVERLAY = ROOT / "pstack"
+DEST = ROOT / ".copilot"
+LOCK = OVERLAY / "pstack.lock"
+REPO = "https://github.com/cursor/plugins.git"
+GENERATOR = "scripts/generate-pstack-harness-trees.mjs"
+# Copy one standalone file only. Pin it by content, so unrelated commits do not change the lock.
+SHIP_CHECK_REPO = "https://github.com/mattcosta7/dotfiles.git"
+SHIP_CHECK_PATH = "copilot/skills/ship-check/SKILL.md"
+SHIP_CHECK_NOTICE = f"""# ship-check notice
+
+`SKILL.md` is a copy of `{SHIP_CHECK_PATH}` from
+https://github.com/mattcosta7/dotfiles by mattcosta7. It is adapted from the
+Shipping playbook in pstack by Lauren Tan. Run `sync-pstack` to update it. Do
+not edit it here. The pinned commit is in `pstack/pstack.lock` in the dotfiles
+repository.
+
+The pstack license follows.
+
+"""
+PINS = ("repo", "revision", "ship-check-repo", "ship-check-revision")
+
+# Apply after the structural patches. Only rewrite Markdown, never code or fixtures.
+RULES = [
+    (r'`claude-opus-5-5-(low|medium|high|xhigh|max)-fast`',
+     r'`model: "claude-opus-5.5"` with `reasoning_effort: "\1"`'),
+    (r"`subagent_type: generalPurpose` and `readonly: true`", '`agent_type: "explore"`'),
+    (r"subagent_type", "agent_type"),
+    (r"generalPurpose", "general-purpose"),
+    (r"run_in_background: true", 'mode: "background"'),
+    (r"`resume`", "`write_agent`"),
+    (r"\bTask\b", "task"),
+    (r"AskQuestion", "ask_user"),
+    (r"Open a todolist", "Use the `sql` `todos` table"),
+    (r"\btodo ?list\b(?: tool)?", "`sql` `todos` table"),
+    (r"~/\.cursor/skills/", "~/.copilot/skills/"),
+    (r"\.cursor/skills/", ".github/skills/"),
+    (r"\.cursor/rules/\*\*", ".github/copilot-instructions.md"),
+    (r"Cursor's built-in (?:for )?", ""),
+    (r"Cursor cloud agent", "Copilot worker in a separate worktree"),
+    (r"the slop-strip \(the `deslop` skill from the `cursor-team-kit` plugin \(`/deslop`\)\) and ", ""),
+    (r"(?:the matching|its) control skill \(such as `control-ui` or `control-cli` from `cursor-team-kit`\)",
+     "Playwright for browser flows or a terminal for CLI checks"),
+    (r"Cursor's `/loop` command(?: \(a built-in, not a pstack skill\))?", "a bounded check loop"),
+    (r"arm `/loop 1h`", "use an hourly session automation"),
+    (r"`/loop` per component", "Repeat per component"),
+    (r"under `/loop`", "in a loop"),
+    (r"`/loop`", "the worker"),
+    (r"/loop until done", "repeat until done"),
+    (r"bugbot-triage\.md", "review-triage.md"),
+    (r"Bugbot", "automated review"),
+    (r"\]\(\.\./\.\./docs/guide/", "](https://github.com/cursor/plugins/blob/main/pstack/docs/guide/"),
+]
+
+ALLOWED = {
+    "poteto-agent": "Installed Copilot delegate",
+    "comment-sicko": "Installed Copilot comment reviewer",
+    "claude-opus-5.5": "Copilot task model with a separate effort field",
+}
+
+
+def git(directory, *args):
+    return subprocess.check_output(["git", *args], cwd=directory, text=True).strip()
+
+
+def checkout(directory, repo, ref, label, *paths):
+    directory.mkdir(exist_ok=True)
+    git(directory, "init", "-q")
+    git(directory, "remote", "add", "origin", repo)
+    git(directory, "fetch", "-q", "--depth=1", "--filter=blob:none", "origin", ref)
+    sha = git(directory, "rev-parse", "FETCH_HEAD^{commit}")
+    print(f"{label}: {sha}", flush=True)
+    git(directory, "sparse-checkout", "set", "--no-cone", *paths)
+    git(directory, "checkout", "-q", "--detach", sha)
+    for path in directory.rglob("*"):
+        if path.is_symlink():
+            raise ValueError(f"Unexpected symlink: {path}")
+    return sha
+
+
+def term_patterns(directory):
+    # Read the reviewed regex literals as data. Stop if upstream changes the table.
+    table = (OVERLAY / "terms.js").read_text()
+    source = (directory / GENERATOR).read_text()
+    if table not in source:
+        raise ValueError(f"Upstream TERMS changed. Review {GENERATOR} and update pstack/terms.js")
+    patterns = []
+    for line in table.splitlines()[1:-1]:
+        match = re.fullmatch(r'  \{ key: ".+", re: /(.+)/(i?) \},', line)
+        if not match:
+            raise ValueError(f"Unsupported TERMS row: {line}")
+        patterns.append(re.compile(match[1], re.I if match[2] else 0))
+    patterns.append(re.compile(
+        r"\.cursor/|cursor-team-kit|/deslop|control-(ui|cli)\b|setup-pstack|"
+        r"\b(?:Fable|Gemini|Cursor)\b|(?<![\w/])/loop\b|subagent_type|is_background|draft: false"
+    ))
+    return patterns
+
+
+def apply_overlay(directory):
+    tree = directory / "pstack"
+    patches = sorted((OVERLAY / "patches").glob("*.patch"))
+    if not patches:
+        raise ValueError("Missing overlay patches")
+    for patch in patches:
+        git(directory, "apply", str(patch))
+    # The setup wizard only writes the unsupported model configuration.
+    (tree / "skills/setup-pstack").rename(directory / "setup-pstack")
+    triage = tree / "skills/poteto-mode/references/bugbot-triage.md"
+    triage.rename(triage.with_name("review-triage.md"))
+    for path in (tree / "agents").iterdir():
+        if not path.is_file() or path.suffix != ".md":
+            raise ValueError(f"Unexpected agent: {path.name}")
+        path.rename(path.with_suffix(".agent.md"))
+    for path in tree.rglob("*.md"):
+        text = path.read_text()
+        for pattern, replacement in RULES:
+            text = re.sub(pattern, replacement, text)
+        path.write_text(text)
+    (tree / "LICENSE").rename(tree / "pstack.LICENSE")
+    print(f"Overlay: {len(patches)} patches, {len(RULES)} rules", flush=True)
+    return tree
+
+
+def add_ship_check(tree, source):
+    skill = tree / "skills/ship-check"
+    if skill.exists():
+        raise ValueError("pstack now has ship-check. Review both sources before syncing.")
+    text = (source / SHIP_CHECK_PATH).read_text()
+    skill.mkdir()
+    (skill / "SKILL.md").write_text(text)
+    (skill / "NOTICE.md").write_text(SHIP_CHECK_NOTICE + (tree / "pstack.LICENSE").read_text())
+
+
+def check(tree, patterns):
+    for skill in (tree / "skills").iterdir():
+        if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", skill.name):
+            raise ValueError(f"Invalid skill: {skill.name}")
+        text = (skill / "SKILL.md").read_text()
+        if not re.match(rf"""---\nname: ['"]?{skill.name}['"]?\n""", text):
+            raise ValueError(f"Wrong skill name: {skill.name}")
+    for agent in (tree / "agents").iterdir():
+        name = agent.name.removesuffix(".agent.md")
+        if not re.fullmatch(r"[a-z0-9-]+", name) or not re.match(
+            rf"---\nname: {name}\ndescription: .+\n---\n", agent.read_text()
+        ):
+            raise ValueError(f"Check Copilot frontmatter: {agent.name}")
+    for name in ("poteto-agent", "comment-sicko"):
+        if not (tree / f"agents/{name}.agent.md").is_file():
+            raise ValueError(f"Missing agent: {name}")
+    allowed = re.compile(r"(?<![\w.-])(?:" + "|".join(map(re.escape, ALLOWED)) + r")(?![\w-]|\.\d)")
+    for path in tree.rglob("*"):
+        if not path.is_file():
+            continue
+        text = allowed.sub("", path.read_text())
+        for pattern in patterns:
+            match = pattern.search(text)
+            if match:
+                line = text.count("\n", 0, match.start()) + 1
+                raise ValueError(f"{path.relative_to(tree)}:{line}: unmapped Cursor term: {match[0]}")
+    print(f"Residual: 0 unmapped Cursor terms ({len(patterns) - 1} upstream patterns)")
+
+
+def digest(path):
+    result = hashlib.sha256()
+    for item in [path, *sorted(path.rglob("*"))]:
+        if item.is_symlink():
+            raise ValueError(f"Unexpected symlink: {item}")
+        if item.is_file():
+            result.update(str(item.relative_to(path)).encode() + b"\0")
+            result.update(b"x" if item.stat().st_mode & 0o111 else b"-")
+            result.update(hashlib.sha256(item.read_bytes()).digest())
+    return result.hexdigest()
+
+
+def publish(tree, sha, ship_sha):
+    paths = [tree / "pstack.LICENSE", *tree.glob("skills/*"), *tree.glob("agents/*")]
+    new = {str(path.relative_to(tree)): digest(path) for path in sorted(paths)}
+    old, pins = {}, {}
+    if LOCK.exists():
+        for line in LOCK.read_text().splitlines():
+            name, checksum = line.split()
+            if name in PINS:
+                pins[name] = checksum
+                continue
+            if not re.fullmatch(r"skills/[a-z0-9-]+|agents/[a-z0-9-]+\.agent\.md|pstack\.LICENSE", name):
+                raise ValueError(f"Invalid locked name: {name}")
+            old[name] = checksum
+
+    for parent in (DEST, DEST / "skills", DEST / "agents", LOCK):
+        if parent.is_symlink():
+            raise ValueError(f"Unexpected symlink: {parent}")
+    for name in old.keys() | new.keys():
+        target = DEST / name
+        if target.is_symlink() or target.exists() and name not in old:
+            raise ValueError(f"Not owned by pstack: {target}")
+        if name in old and (not target.exists() or digest(target) != old[name]):
+            raise ValueError(f"Local changes in {target}. Review before syncing.")
+
+    if "ship-check-revision" in pins and old.get("skills/ship-check") == new["skills/ship-check"]:
+        ship_sha = pins["ship-check-revision"]
+    lock = f"repo {REPO}\nrevision {sha}\nship-check-repo {SHIP_CHECK_REPO}\nship-check-revision {ship_sha}\n"
+    lock += "".join(f"{name} {checksum}\n" for name, checksum in new.items())
+    if LOCK.exists() and LOCK.read_text() == lock:
+        return "unchanged"
+
+    # Keep old copies until every replacement and the lock have moved into place.
+    backup = tree.parent / "previous"
+    changed = sorted(name for name in old.keys() | new.keys() if old.get(name) != new.get(name))
+    moved = []
+    try:
+        for name in changed:
+            target = DEST / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if name in old:
+                (backup / name).parent.mkdir(parents=True, exist_ok=True)
+                target.rename(backup / name)
+                moved.append((backup / name, target))
+            if name in new:
+                (tree / name).rename(target)
+                moved.append((target, tree / name))
+        pending = tree.parent / "pstack.lock"
+        pending.write_text(lock)
+        pending.replace(LOCK)
+    except OSError:
+        for source, target in reversed(moved):
+            source.rename(target)
+        raise
+    return "changed"
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--rev", help="Full pstack commit SHA (default: main)")
+    parser.add_argument("--ship-check-rev", help="Full mattcosta7/dotfiles commit SHA (default: main)")
+    args = parser.parse_args()
+    for rev in (args.rev, args.ship_check_rev):
+        if rev is not None and not re.fullmatch("[0-9a-f]{40}", rev):
+            raise ValueError("--rev and --ship-check-rev require a full commit SHA")
+    os.environ["GIT_TERMINAL_PROMPT"] = "0"
+    with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
+        directory = Path(tmp)
+        sha = checkout(directory, REPO, args.rev or "refs/heads/main", "Upstream", "/pstack/skills/",
+                       "/pstack/agents/", "/pstack/LICENSE", "/" + GENERATOR)
+        source = directory / "ship-check-source"
+        ship_sha = checkout(source, SHIP_CHECK_REPO, args.ship_check_rev or "refs/heads/main",
+                            "Ship-check", "/" + SHIP_CHECK_PATH)
+        patterns = term_patterns(directory)
+        tree = apply_overlay(directory)
+        add_ship_check(tree, source)
+        check(tree, patterns)
+        return publish(tree, sha, ship_sha)
+
+
+if __name__ == "__main__":
+    try:
+        status = main()
+    except (OSError, ValueError, subprocess.CalledProcessError, re.error) as error:
+        print(error, file=sys.stderr, flush=True)
+        status = "failed"
+    print(f"sync-pstack: {status}")
+    sys.exit(1 if status == "failed" else 0)

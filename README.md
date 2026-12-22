@@ -4,11 +4,11 @@ Includes a local-only `workspace` helper (see `workspace.sh`) that creates a git
 When `CODESPACES` is non-empty, the installer skips this helper and zsh does not load it. Calls through an old installation fail before any worktree changes. Copilot instructions also require use of the current checkout in Codespaces.
 Codespaces install flow also migrates legacy `.vscode/mcp.json` files to `.mcp.json` for Copilot CLI compatibility.
 Installs a macOS `copilot-notify` launchd daemon (see `.copilot/bin/copilot-notify.sh`) that fires push notifications when local, Codespace, or cloud Copilot agent sessions finish or need input.
-Clones `JasonMore/ai-skills` (Jason-authored skills only) and runs its installer so personal Copilot skills persist across Codespaces. Personal AI skills always install last, so they win any same-name skill conflicts with other installers.
+Clones `JasonMore/ai-skills` (Jason-authored skills only) and runs its installer so personal Copilot skills persist across Codespaces. Only the pstack links take precedence over these skills.
 Installs `i-have-adhd` globally and keeps its output rules active through the shared Copilot instructions.
 In Codespaces, installs Impeccable into `~/.agents/skills/impeccable` with
 `npx --yes impeccable install --providers=codex --scope=global --no-hooks --yes`.
-This step needs no input and does not add project hooks. Personal AI skills still install last.
+This step needs no input and does not add project hooks.
 `.copilot/mcp-config.json` is symlinked to `~/.copilot/mcp-config.json` and registers global MCP servers for Copilot Desktop/CLI.
 
 Meeting Notes and its `krisp-import` helper live in `JasonMore/work_notes` under
@@ -43,6 +43,54 @@ When a personal skill has the same name as a shared skill, the installer also
 links it from `~/.github/skills/`. This keeps the personal skill first when
 Copilot starts in a non-repository folder under your home directory. Existing
 files and links at that location are not replaced.
+
+## Poteto mode
+
+The [cloud sandbox](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/personalize-cloud-sessions)
+gets real files in `.copilot/skills` and `.copilot/agents` without running `install`.
+GitHub Actions sessions do not get dotfiles. Locally and in Codespaces, `./install`
+links the same files after the personal skill installers. It also links the
+[Copilot CLI hooks](.copilot/hooks/poteto-mode.json). They use `jq` to load
+the mode at session start. At subagent start, they load the full mode, then the
+full `worker.md`, with absolute skill paths. The worker rules take precedence,
+and the parent owns `task` calls, playbooks, questions and authorization. If a
+file is missing or empty, the subagent hook returns `{}`. Cloud and remote
+kickoffs paste the same two files, because the hooks may not run there.
+
+The mode handles small tasks directly. It uses playbooks only on request.
+It delegates only bounded work that needs substantial separate context.
+The user must authorize commits, pushes, PRs, messages and deployments.
+
+Run `./sync-pstack` with Python 3.9 or later and Git to fetch
+[pstack](https://github.com/cursor/plugins/tree/main/pstack) from `main`.
+Use `./sync-pstack --rev <full-commit-sha>` to repeat a specific revision.
+Change [the patches](pstack/patches) for workflow changes and the ordered
+rules in [sync-pstack](sync-pstack) for simple names. Do not edit the generated
+files. The sync omits the model setup wizard and keeps the [MIT license](.copilot/pstack.LICENSE).
+It compares the upstream `TERMS` list with [the reviewed copy](pstack/terms.js)
+without running upstream code. Review any changes to that list before updating it.
+
+The sync also copies the standalone
+[`ship-check` skill](https://github.com/mattcosta7/dotfiles/blob/main/copilot/skills/ship-check/SKILL.md)
+from `mattcosta7/dotfiles` `main` into `.copilot/skills/ship-check`, with a
+`NOTICE.md` that gives attribution and the pstack MIT license. It copies no
+other file from that repository. The lock pins its commit. Commits that do not
+change the file do not change the lock. The installer links it like the other
+locked names, so it replaces the older `JasonMore/ai-skills` link. When the
+`ship-check` dynamic workflow is not available, follow the manual steps in the
+skill. To repeat the locked
+revisions, run `./sync-pstack --rev <revision> --ship-check-rev <ship-check-revision>`
+with the two SHAs from the [lock](pstack/pstack.lock).
+
+| Exit | Last line | Daily automation |
+| --- | --- | --- |
+| 0 | `sync-pstack: unchanged` | Stop. |
+| 0 | `sync-pstack: changed` | Run `tests/run_tests.sh`. Push the synced files and [lock](pstack/pstack.lock) to `main` only if all checks pass. |
+| 1 | `sync-pstack: failed` | Do not push to `main`. Open a draft PR with the revision, error and proposed fix. |
+
+The script does not commit or push. Patch and check failures leave the old copy
+in place. Use a draft PR for test failures too. The lock records names and
+checksums so the sync can remove obsolete entries without changing other skills.
 
 ## Mergiraf
 
@@ -80,8 +128,8 @@ personal AI skills).
 Optional steps run through a named runner that logs the exact failed step and
 exit status, then continues; a missing secret, network hiccup, or external
 installer failure never blocks the rest of the install. Personal AI skills
-(`JasonMore/ai-skills`) always install last, so they stay authoritative even
-if an earlier optional step failed.
+(`JasonMore/ai-skills`) are the last optional step. The local pstack links
+are a core step and do not require a successful network install.
 
 ## Repairing a partial Codespaces install
 

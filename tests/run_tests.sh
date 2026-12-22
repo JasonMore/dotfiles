@@ -732,6 +732,7 @@ test_core_dotfile_links_are_created() {
 	assert_contains "${output}" "Skipping workspace script in Codespaces"
 	assert_symlink_to "${home_dir}/.copilot/copilot-instructions.md" "${REPO_DIR}/.copilot/copilot-instructions.md"
 	assert_symlink_to "${home_dir}/.copilot/mcp-config.json" "${REPO_DIR}/.copilot/mcp-config.json"
+	assert_symlink_to "${home_dir}/.copilot/hooks/poteto-mode.json" "${REPO_DIR}/.copilot/hooks/poteto-mode.json"
 	assert_symlink_to "${home_dir}/.zshrc" "${REPO_DIR}/.zshrc"
 	assert_contains "$(cat "${home_dir}/.copilot/copilot-instructions.md")" "## ADHD output style (always on)"
 	assert_contains "$(cat "${home_dir}/.copilot/copilot-instructions.md")" "## Generated artifacts"
@@ -895,10 +896,232 @@ test_excalidraw_npm_failure_does_not_abort_install() {
 	assert_file_exists "${home_dir}/.copilot/ai-skills/.marker/personal-ai-skills-installed"
 }
 
+pstack_fixture() {
+	export HOME
+	HOME="$(fresh_home "$1")"
+	export GIT_ALLOW_PROTOCOL=file
+	local src="${HOME}/source" dest="${HOME}/dotfiles"
+	mkdir -p "${dest}/pstack/patches" "${src}/scripts" "${src}/pstack/agents" \
+		"${src}/pstack/skills/setup-pstack" "${src}/pstack/skills/poteto-mode/references"
+	cp "${REPO_DIR}/sync-pstack" "${dest}/"
+	cp "${REPO_DIR}/pstack/terms.js" "${dest}/pstack/"
+	cp "${dest}/pstack/terms.js" "${src}/scripts/generate-pstack-harness-trees.mjs"
+	cp "${REPO_DIR}/.copilot/pstack.LICENSE" "${src}/pstack/LICENSE"
+	local agent
+	for agent in poteto-agent comment-sicko; do
+		cp "${REPO_DIR}/.copilot/agents/${agent}.agent.md" "${src}/pstack/agents/${agent}.md"
+	done
+	cd "${src}" || fail "fixture directory"
+	git init -q -b main
+	git config user.name Fixture
+	git config user.email fixture@example.invalid
+	git config uploadpack.allowFilter true
+	git config --global "url.file://${src}.insteadOf" https://github.com/cursor/plugins.git
+	echo "setup" > pstack/skills/setup-pstack/SKILL.md
+	echo "Bugbot" > pstack/skills/poteto-mode/references/bugbot-triage.md
+	printf '%s\n' '---' 'name: poteto-mode' 'description: Fixture' '---' '`Task`' > pstack/skills/poteto-mode/SKILL.md
+	echo "Ready" > pstack/skills/poteto-mode/worker.md
+	git add .
+	git commit -qm fixture || fail "fixture commit"
+	echo "Draft" > pstack/skills/poteto-mode/worker.md
+	git diff > "${dest}/pstack/patches/worker.patch"
+	echo "Ready" > pstack/skills/poteto-mode/worker.md
+	ship_check_fixture
+}
+
+ship_check_fixture() {
+	local matt="${HOME}/matt"
+	mkdir -p "${matt}/copilot/skills/ship-check"
+	printf '%s\n' '---' 'name: ship-check' 'description: Fixture' '---' 'Ship v1' > "${matt}/copilot/skills/ship-check/SKILL.md"
+	echo "other" > "${matt}/unrelated.md"
+	git -C "${matt}" init -q -b main
+	git -C "${matt}" config uploadpack.allowFilter true
+	git -C "${matt}" add . && git -C "${matt}" -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm ship \
+		|| fail "ship-check fixture commit"
+	git config --global "url.file://${matt}.insteadOf" https://github.com/mattcosta7/dotfiles.git
+}
+
+matt_commit() {
+	git -C "${HOME}/matt" add -A && git -C "${HOME}/matt" -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm "$1" \
+		|| fail "matt commit: $1"
+	git -C "${HOME}/matt" rev-parse HEAD
+}
+
+test_pstack_sync_repeats_and_prunes_only_owned_names() {
+	pstack_fixture pstack-sync
+	local dest="${HOME}/dotfiles" output sha
+	cp -R "${REPO_DIR}/.copilot/skills/why" pstack/skills/
+	git add pstack && git commit -qm "add skill" || fail "fixture update"
+	sha="$(git rev-parse HEAD)"
+	output="$("${dest}/sync-pstack" 2>&1)" || fail "${output}"
+	assert_equals "$(echo "${output}" | tail -1)" "sync-pstack: changed"
+	assert_equals "$(cat "${dest}/.copilot/skills/poteto-mode/worker.md")" "Draft"
+	assert_contains "$(cat "${dest}/.copilot/skills/poteto-mode/SKILL.md")" '`task`'
+	assert_file_exists "${dest}/.copilot/skills/why/SKILL.md"
+	mkdir "${dest}/.copilot/skills/unrelated"
+	cp -R "${dest}" "${HOME}/before"
+	output="$("${dest}/sync-pstack" --rev "${sha}" 2>&1)" || fail "${output}"
+	assert_equals "$(echo "${output}" | tail -1)" "sync-pstack: unchanged"
+	diff -r "${HOME}/before" "${dest}" || fail "repeat changed the tree"
+	git rm -qr pstack/skills/why && git commit -qm "drop skill" || fail "fixture removal"
+	"${dest}/sync-pstack" || fail "sync removal"
+	[[ ! -e "${dest}/.copilot/skills/why" ]] || fail "stale skill"
+	assert_file_exists "${dest}/.copilot/skills/unrelated"
+}
+
+test_ship_check_sync_pins_content() {
+	pstack_fixture ship-check-sync
+	local dest="${HOME}/dotfiles" skill="${HOME}/dotfiles/.copilot/skills/ship-check" output status=0 first second pstack
+	first="$(git -C "${HOME}/matt" rev-parse HEAD)"
+	pstack="$(git rev-parse HEAD)"
+	output="$("${dest}/sync-pstack" 2>&1)" || fail "${output}"
+	assert_equals "$(echo "${output}" | tail -1)" "sync-pstack: changed"
+	cmp "${HOME}/matt/copilot/skills/ship-check/SKILL.md" "${skill}/SKILL.md" || fail "ship-check is not a byte copy"
+	assert_contains "$(cat "${skill}/NOTICE.md")" "mattcosta7/dotfiles"
+	assert_contains "$(cat "${skill}/NOTICE.md")" "$(cat "${REPO_DIR}/.copilot/pstack.LICENSE")"
+	[[ ! -e "${dest}/.copilot/skills/unrelated.md" && ! -e "${skill}/unrelated.md" ]] || fail "copied an unrelated file"
+	assert_contains "$(cat "${dest}/pstack/pstack.lock")" "ship-check-revision ${first}"
+	cp -R "${dest}" "${HOME}/before"
+	echo "changed" > "${HOME}/matt/unrelated.md"
+	matt_commit unrelated >/dev/null
+	output="$("${dest}/sync-pstack" 2>&1)" || fail "${output}"
+	assert_equals "$(echo "${output}" | tail -1)" "sync-pstack: unchanged"
+	diff -r "${HOME}/before" "${dest}" || fail "an unrelated commit changed the tree"
+	echo "Ship v2" >> "${HOME}/matt/copilot/skills/ship-check/SKILL.md"
+	second="$(matt_commit update)"
+	output="$("${dest}/sync-pstack" 2>&1)" || fail "${output}"
+	assert_equals "$(echo "${output}" | tail -1)" "sync-pstack: changed"
+	assert_contains "$(cat "${skill}/SKILL.md")" "Ship v2"
+	assert_contains "$(cat "${dest}/pstack/pstack.lock")" "ship-check-revision ${second}"
+	output="$("${dest}/sync-pstack" --rev "${pstack}" --ship-check-rev "${first}" 2>&1)" || fail "${output}"
+	assert_equals "$(echo "${output}" | tail -1)" "sync-pstack: changed"
+	diff -r "${HOME}/before" "${dest}" || fail "pinned repeat did not restore the first copy"
+	output="$("${dest}/sync-pstack" --rev "${pstack}" --ship-check-rev "${first}" 2>&1)" || fail "${output}"
+	assert_equals "$(echo "${output}" | tail -1)" "sync-pstack: unchanged"
+	git -C "${HOME}/matt" rm -q copilot/skills/ship-check/SKILL.md || fail "fixture removal"
+	matt_commit removal >/dev/null
+	output="$("${dest}/sync-pstack" 2>&1)" || status=$?
+	assert_equals "${status}" 1
+	assert_equals "$(echo "${output}" | tail -1)" "sync-pstack: failed"
+	diff -r "${HOME}/before" "${dest}" || fail "failed ship-check sync changed the tree"
+}
+
+test_pstack_patch_failure_preserves_copy() {
+	pstack_fixture pstack-patch
+	local dest="${HOME}/dotfiles" output status=0
+	"${dest}/sync-pstack" || fail "initial sync"
+	cp -R "${dest}" "${HOME}/before"
+	echo "Changed" > pstack/skills/poteto-mode/worker.md
+	git commit -qam drift || fail "fixture drift"
+	output="$("${dest}/sync-pstack" 2>&1)" || status=$?
+	assert_equals "${status}" 1
+	assert_contains "${output}" "worker.patch"
+	assert_equals "$(echo "${output}" | tail -1)" "sync-pstack: failed"
+	diff -r "${HOME}/before" "${dest}" || fail "failed patch changed the tree"
+}
+
+test_pstack_rejects_unmapped_term() {
+	pstack_fixture pstack-term
+	local output status=0
+	echo "file_attachments" >> pstack/skills/poteto-mode/SKILL.md
+	git commit -qam "new field" || fail "fixture field"
+	output="$("${HOME}/dotfiles/sync-pstack" 2>&1)" || status=$?
+	assert_equals "${status}" 1
+	assert_contains "${output}" "unmapped Cursor term: file_attachments"
+	assert_equals "$(echo "${output}" | tail -1)" "sync-pstack: failed"
+	[[ ! -e "${HOME}/dotfiles/.copilot" ]] || fail "published unchecked files"
+}
+
+test_pstack_links_win_after_personal_install() {
+	local home_dir output name path skills=0 agents=0
+	local clashes=(arena benchmark-checklist blast-radius correct create-verification-skill interrogate
+		maintain-verification-skill recall reflect sharpen show-me-your-work statechart tdd teach
+		technical-writing typescript-best-practices unslop why ship-check)
+	home_dir="$(fresh_home pstack-links)"
+	mkdir -p "${home_dir}/.copilot/skills"
+	for name in poteto-mode poteto-help; do
+		ln -s "${home_dir}/.local/share/pstack/pstack/skills/${name}" "${home_dir}/.copilot/skills/${name}"
+	done
+	for name in "${clashes[@]}"; do
+		mkdir -p "${home_dir}/.local/share/ai-skills-upstream/${name}"
+	done
+	output="$(run_install "${home_dir}" CODESPACES= "MOCK_PERSONAL_LINKS=${clashes[*]}")" || fail "${output}"
+	assert_contains "${output}" "Optional step succeeded: Personal AI skills install"
+	assert_symlink_to "${home_dir}/.copilot/hooks/poteto-mode.json" "${REPO_DIR}/.copilot/hooks/poteto-mode.json"
+	for name in "${clashes[@]}" poteto-mode poteto-help; do
+		assert_symlink_to "${home_dir}/.copilot/skills/${name}" "${REPO_DIR}/.copilot/skills/${name}"
+	done
+	while read -r path _; do
+		case "${path}" in
+			skills/*) skills=$((skills + 1)); assert_file_exists "${home_dir}/.copilot/${path}/SKILL.md" ;;
+			agents/*) agents=$((agents + 1)); assert_file_exists "${home_dir}/.copilot/${path}" ;;
+			*) continue ;;
+		esac
+		assert_symlink_to "${home_dir}/.copilot/${path}" "${REPO_DIR}/.copilot/${path}"
+	done < "${REPO_DIR}/pstack/pstack.lock"
+	echo "${skills} skills, ${agents} agents, ${#clashes[@]} clashes and both old pstack links point to dotfiles"
+}
+
+test_poteto_hook_context() {
+	local home_dir config event command output mode skill
+	home_dir="$(fresh_home 'poteto hooks')"
+	config="${REPO_DIR}/.copilot/hooks/poteto-mode.json"
+	mode="${REPO_DIR}/.copilot/skills/poteto-mode"
+	for event in sessionStart subagentStart; do
+		command="$(jq -er --arg event "${event}" '.hooks[$event][0].bash' "${config}")" || fail "${event} command"
+		output="$(HOME="${home_dir}" bash -c "${command}" <<< '{}')" || fail "${event} with missing files"
+		assert_equals "${output}" '{}'
+	done
+	command="$(jq -r '.hooks.subagentStart[0].bash' "${config}")"
+	mkdir -p "${home_dir}/.copilot/skills/poteto-mode"
+	echo "mode" > "${home_dir}/.copilot/skills/poteto-mode/SKILL.md"
+	assert_equals "$(HOME="${home_dir}" bash -c "${command}" <<< '{}')" '{}'
+	: > "${home_dir}/.copilot/skills/poteto-mode/worker.md"
+	assert_equals "$(HOME="${home_dir}" bash -c "${command}" <<< '{}')" '{}'
+	rm -rf "${home_dir}/.copilot/skills/poteto-mode"
+	for skill in poteto-mode unslop technical-writing; do
+		ln -s "${REPO_DIR}/.copilot/skills/${skill}" "${home_dir}/.copilot/skills/${skill}"
+		assert_file_exists "${home_dir}/.copilot/skills/${skill}/SKILL.md"
+	done
+	output="$(HOME="${home_dir}" bash -c "$(jq -r '.hooks.sessionStart[0].bash' "${config}")" <<< '{}')" || fail "sessionStart"
+	jq -e --arg skills "${home_dir}/.copilot/skills" --rawfile skill "${mode}/SKILL.md" '
+		.additionalContext | (split("\n")[0] as $header |
+		($header | contains("always on") and contains("\($skills)/poteto-mode/SKILL.md") and contains("\($skills)/<name>/SKILL.md")) and
+		. == ($header + "\n" + $skill))' <<< "${output}" >/dev/null || fail "incorrect session context"
+	jq -e '.additionalContext | contains("ASD-STE100") and contains("specific choice it changed") and contains("read this session") and
+		contains("Use Playwright for browser UI behavior")' <<< "${output}" >/dev/null || fail "missing writing, principle or browser rules"
+	if grep -rFq 'playwright-cli' "${mode}" "${REPO_DIR}/.copilot/skills/poteto-help"; then
+		fail "mode or help requires the removed playwright-cli skill"
+	fi
+	output="$(HOME="${home_dir}" bash -c "$(jq -r '.hooks.subagentStart[0].bash' "${config}")" <<< '{}')" || fail "subagentStart"
+	jq -e --arg skills "${home_dir}/.copilot/skills" --rawfile skill "${mode}/SKILL.md" --rawfile worker "${mode}/worker.md" '
+		.additionalContext | (split("\n")[0] as $header |
+		($header | contains("\($skills)/poteto-mode/SKILL.md") and contains("\($skills)/poteto-mode/worker.md") and
+			contains("\($skills)/<name>/SKILL.md") and contains("worker rules take precedence") and
+			contains("parent owns task calls, playbooks, questions to the user and authorization")) and
+		. == ($header + "\n<poteto-mode>\n" + $skill + "</poteto-mode>\n<worker-rules precedence=\"highest\">\n" + $worker + "</worker-rules>\n"))' \
+		<<< "${output}" >/dev/null || fail "incorrect subagent context"
+	grep -Fq "these worker rules take precedence" "${mode}/worker.md" || fail "worker precedence"
+	grep -Fq 'The parent owns `task` calls, playbooks, questions to the user and authorization' "${mode}/worker.md" || fail "worker owner rule"
+	for skill in unslop technical-writing; do
+		grep -Fq "~/.copilot/skills/${skill}/SKILL.md" "${mode}/SKILL.md" || fail "missing session path for ${skill}"
+		grep -Fq "~/.copilot/skills/${skill}/SKILL.md" "${mode}/worker.md" || fail "missing worker path for ${skill}"
+	done
+	jq -e '.additionalContext | contains("Never prompt the user directly") and contains("missing authorization") and
+		contains("product or preference decisions to the parent") and
+		(test("Make any choice you can undo|Stop only for|Hold or block only") | not)' <<< "${output}" >/dev/null || fail "conflicting worker instructions"
+}
+
 # --- run all tests -----------------------------------------------------
 
 mkdir -p "${SCRATCH_ROOT}"
 
+run_test test_pstack_sync_repeats_and_prunes_only_owned_names
+run_test test_ship_check_sync_pins_content
+run_test test_pstack_patch_failure_preserves_copy
+run_test test_pstack_rejects_unmapped_term
+run_test test_pstack_links_win_after_personal_install
+run_test test_poteto_hook_context
 run_test test_missing_atuin_secrets_warns_and_continues
 run_test test_atuin_install_is_noninteractive
 run_test test_partial_atuin_secrets_reports_only_missing_vars

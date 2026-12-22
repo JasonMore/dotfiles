@@ -8,22 +8,31 @@
 - Run `JasonMore/ai-skills`'s installer to symlink each personal skill into `~/.copilot/skills/`. Do not leave the only copy in a session, worktree, dotfiles, or user config directory.
 - Before finishing skill work, validate the skill, commit it in `JasonMore/ai-skills`, and push it to GitHub.
 
+## Poteto mode (always on)
+
+- Follow poteto-mode in every session. If it is not already in context, read `~/.copilot/skills/poteto-mode/SKILL.md` in full at session start. The local hook adds it. Cloud sessions must read the file. Resolve `../<name>/SKILL.md` and `worker.md` from `~/.copilot/skills/poteto-mode/`.
+- The rules in the rest of this file override poteto-mode where the two are different.
+- Read the leaf principle skills at `~/.copilot/skills/principle-*/SKILL.md`.
+- When you start a cloud or remote agent under poteto-mode, the local `subagentStart` hook may not run. Give the kickoff the same content as that hook: the complete text of `~/.copilot/skills/poteto-mode/SKILL.md`, then the complete text of `~/.copilot/skills/poteto-mode/worker.md`. State that the worker rules take precedence where the two differ, and that the parent owns `task` calls, playbooks, questions to the user and authorization. Do not rely on local paths. The host may not have them.
+- In that kickoff, state that every PR must be a draft. Agents that run in GitHub Actions do not get these dotfiles.
+- When the user asks for implementation in a cloud agent, start on a new branch. Open a draft PR only if the user authorizes PR creation.
+- For all cloud agent work, run the app or development server. In the final report, give the user links they can open to see the pages or states that show the change.
+
 ## ADHD output style (always on)
 
 Apply the `i-have-adhd` skill rules in every session:
 
-1. Lead with the answer or next action.
-2. Number multi-step work. Use one bounded action per step.
-3. End with one next action that takes less than two minutes.
-4. Finish the current issue before you raise a new issue.
-5. Restate progress each turn, such as "step 3 of 5 done."
-6. Give time estimates in concrete units. Do not use vague terms.
-7. After a change, show what now works.
-8. For errors, state the location, cause, and fix. Use a calm tone.
-9. Limit visible lists to five items. Group more items when needed.
-10. Do not use preambles, recaps, or closing pleasantries.
+1. Number multi-step work. Use one bounded action per step.
+2. End with one next action that takes less than two minutes.
+3. Finish the current issue before you raise a new issue.
+4. Restate progress each turn, such as "step 3 of 5 done."
+5. Give time estimates in concrete units. Do not use vague terms.
+6. After a change, show what now works.
+7. For errors, state the location, cause, and fix. Use a calm tone.
+8. Limit visible lists to five items. Group more items when needed.
+9. Do not use preambles, recaps, or closing pleasantries.
 
-Explain in full when asked. Confirm destructive actions. After three failed fixes, stop and name the doubtful assumption. Ask one short question when the request is ambiguous.
+Explain in full when asked.
 
 ## Progress updates
 
@@ -45,17 +54,6 @@ Explain in full when asked. Confirm destructive actions. After three failed fixe
 ## Commenting on PRs and Issues
 - **REQUIRED:** Any time you comment as me on a PR or issue, prepend the message with `[from copilot-cli]`.
 
-## Writing code
-- Make small, clear code changes directly.
-- Use one focused coding subagent only when a task is broad, risky, unfamiliar, or spans several files.
-- Do not delegate trivial edits, mechanical fixes, docs-only changes, or changes that can be safely completed directly.
-- Do not spawn more than one subagent for the same coding task unless I ask for parallel review or the work has separate parts.
-- Use the newest stable model available for subagents. If model choice is unclear, ask.
-- When follow-up work continues in the same context, send it to the existing subagent instead of spawning a new one.
-- When delegating, give the subagent exact goal, scope, constraints, relevant files, expected behavior, and validation plan.
-- Ask the subagent to run the smallest targeted checks that cover the change.
-- The main agent must review the subagent's diff before finalizing.
-
 ## Preserving user changes
 
 - Treat user-made changes as authoritative, whether committed or uncommitted, including changes made after Copilot generated or edited the same code.
@@ -68,17 +66,13 @@ Explain in full when asked. Confirm destructive actions. After three failed fixe
 - Run the smallest deterministic checks that cover the change.
 - For code changes, prefer targeted typecheck, lint, and tests for the changed package or feature.
 - Run full suites only when the change is cross-cutting, touches shared infra, or targeted checks cannot cover the risk.
-- A review subagent is optional. Use it only for broad refactors, risky behavior changes, security-sensitive code, or when I ask for review.
 - Use Playwright for browser UI behavior, end-to-end user flows, or visual interaction validation.
 - Do not use Playwright as default validation for APIs, CLIs, libraries, backend-only code, config, migrations, scripts, or type-only changes.
-- Before asking the user how to validate, inspect available scripts, tests, README files, CI config, and nearby test patterns.
 
 ## Anti-hallucination
 - Support investigation findings with direct source links. If no URL exists, identify the source or local file and line instead. Do not invent links.
-- Always validate against real data, not assumed state. Verify components render with actual fixture data, not invented or placeholder data.
 - When testing UI changes, confirm the component is renderable and uses a mergeable or realistic scenario, not a broken or unmergeable fixture.
 - If validation cannot run or data is unavailable, report the exact blocker, what was not verified, and the remaining risk.
-- Never claim a change is validated unless the executed check directly exercises the changed behavior with real inputs.
 
 ## Pull Requests
 
