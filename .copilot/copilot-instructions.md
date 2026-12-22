@@ -135,4 +135,5 @@ Dream rewrites this block each night from corrections that repeat. Do not edit i
 - Do not add guard blocks or settings that the user did not ask for. Make only the requested change.
 - Link every number to its real data source. If you cannot link it, say so. Do not present hard-coded values as results.
 - When the user asks to install an existing external skill, install it from its source. Do not copy or adapt it into the personal skills repository unless the user asks.
+- Prefer solutions that work on every computer and in remote cloud sessions. Do not build local-only automation.
 <!-- dream:end -->
