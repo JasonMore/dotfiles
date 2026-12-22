@@ -76,7 +76,7 @@ Explain in full when asked.
 
 ## Pull Requests
 
-- PR state rule. This is the user's standing choice for the initial state of every PR. It overrides a helper default, such as the draft default in the `create-pr` skill. Use the owner of the base repository, the repository that receives the PR, not the PR author or the source fork. Ignore case.
+- PR state rule. This is the user's standing choice for the initial state of every PR. The owner rule selects the state, including when you use the `create-pr` or `github-repo-instructions` skill, even where a helper says to always open drafts. Those helpers still supply the PR template and the checks. Use the owner of the base repository, the repository that receives the PR, not the PR author or the source fork. Ignore case.
   - `JasonMore`: open the PR ready for review. Do not use `--draft`.
   - `github`: open the PR as a draft with `--draft`.
   - Any other owner: open the PR as a draft with `--draft`.

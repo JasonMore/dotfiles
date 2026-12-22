@@ -1138,7 +1138,7 @@ test_requested_pr_outcome_carries_through_delegation() {
 		"${REPO_DIR}/.copilot/copilot-instructions.md" || fail "cloud kickoff drops the outcome"
 	grep -Fq "always open a PR, even when the user does not ask for one. Set its state by the PR state rule" \
 		"${REPO_DIR}/.copilot/copilot-instructions.md" || fail "cloud agents skip the PR"
-	grep -Fq "This is the user's standing choice for the initial state of every PR" "${REPO_DIR}/.copilot/copilot-instructions.md" \
+	grep -Fq "This is the user's standing choice for the initial state of every PR. The owner rule selects the state, including when you use the \`create-pr\` or \`github-repo-instructions\` skill" "${REPO_DIR}/.copilot/copilot-instructions.md" \
 		|| fail "PR state rule"
 	if grep -Fq "Always open pull requests as drafts" "${REPO_DIR}/.copilot/copilot-instructions.md"; then fail "draft-only rule"; fi
 }
