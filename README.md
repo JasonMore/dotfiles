@@ -1,7 +1,7 @@
 # Dotfiles
 
 Includes a local-only `workspace` helper (see `workspace.sh`) that creates a git worktree in a sibling `*-worktrees/` directory and opens it in a new VS Code window.
-When `CODESPACES` is non-empty, the installer skips this helper and zsh does not load it. Calls through an old installation fail before any worktree changes. Copilot instructions also require use of the current checkout in Codespaces.
+When `CODESPACES` is non-empty, the installer skips this helper and zsh does not load it. Calls through an old installation fail before any worktree changes. Copilot instructions also require use of the current checkout in Codespaces. For remote work on `github` repositories, they prefer a live Codespace with the target checked out over a cloud agent.
 Codespaces install flow also migrates legacy `.vscode/mcp.json` files to `.mcp.json` for Copilot CLI compatibility.
 Installs a macOS `copilot-notify` launchd daemon (see `.copilot/bin/copilot-notify.sh`) that fires push notifications when local, Codespace, or cloud Copilot agent sessions finish or need input.
 Clones `JasonMore/ai-skills` (Jason-authored skills only) and runs its installer so personal Copilot skills persist across Codespaces. Only the pstack links take precedence over these skills.
