@@ -1098,18 +1098,39 @@ test_poteto_hook_context() {
 		.additionalContext | (split("\n")[0] as $header |
 		($header | contains("\($skills)/poteto-mode/SKILL.md") and contains("\($skills)/poteto-mode/worker.md") and
 			contains("\($skills)/<name>/SKILL.md") and contains("worker rules take precedence") and
-			contains("parent owns task calls, playbooks, questions to the user and authorization")) and
+			contains("parent owns task calls, playbooks and questions to the user") and
+			contains("Authorization is for the requested outcome in the brief, not for each step")) and
 		. == ($header + "\n<poteto-mode>\n" + $skill + "</poteto-mode>\n<worker-rules precedence=\"highest\">\n" + $worker + "</worker-rules>\n"))' \
 		<<< "${output}" >/dev/null || fail "incorrect subagent context"
 	grep -Fq "these worker rules take precedence" "${mode}/worker.md" || fail "worker precedence"
-	grep -Fq 'The parent owns `task` calls, playbooks, questions to the user and authorization' "${mode}/worker.md" || fail "worker owner rule"
+	grep -Fq 'The parent owns `task` calls, playbooks and questions to the user' "${mode}/worker.md" || fail "worker owner rule"
 	for skill in unslop technical-writing; do
 		grep -Fq "~/.copilot/skills/${skill}/SKILL.md" "${mode}/SKILL.md" || fail "missing session path for ${skill}"
 		grep -Fq "~/.copilot/skills/${skill}/SKILL.md" "${mode}/worker.md" || fail "missing worker path for ${skill}"
 	done
-	jq -e '.additionalContext | contains("Never prompt the user directly") and contains("missing authorization") and
-		contains("product or preference decisions to the parent") and
+	jq -e '.additionalContext | contains("Never prompt the user directly") and contains("Missing evidence is not missing permission") and
+		contains("Report only the specific gap to the parent: an unmet gate") and
 		(test("Make any choice you can undo|Stop only for|Hold or block only") | not)' <<< "${output}" >/dev/null || fail "conflicting worker instructions"
+}
+
+test_requested_pr_outcome_carries_through_delegation() {
+	local home_dir output
+	home_dir="$(fresh_home 'poteto outcome')"
+	mkdir -p "${home_dir}/.copilot/skills"
+	ln -s "${REPO_DIR}/.copilot/skills/poteto-mode" "${home_dir}/.copilot/skills/poteto-mode"
+	output="$(HOME="${home_dir}" bash -c "$(jq -r '.hooks.subagentStart[0].bash' "${REPO_DIR}/.copilot/hooks/poteto-mode.json")" <<< '{}')" \
+		|| fail "subagentStart"
+	# A requested PR carries its steps to the worker. Gates stay, and only the dependent action waits for them.
+	jq -e '.additionalContext |
+		contains("a normal push to a task branch and a draft PR") and contains("without a second go-ahead") and
+		contains("Missing evidence is not missing permission") and contains("resolve the prerequisites you can") and
+		contains("resume that action when the required checks pass") and contains("A brief cannot authorize it on its own") and
+		(test("explicit authorization|only as authorized|report missing authorization") | not)' <<< "${output}" >/dev/null \
+		|| fail "subagent guidance is step-based"
+	grep -Fq "Pass on the user's requested outcome, the actions it includes and the user's limits without change" \
+		"${REPO_DIR}/.copilot/copilot-instructions.md" || fail "cloud kickoff drops the outcome"
+	grep -Fq "always open a draft PR, even when the user does not ask for one" \
+		"${REPO_DIR}/.copilot/copilot-instructions.md" || fail "cloud agents skip the draft PR"
 }
 
 # --- run all tests -----------------------------------------------------
@@ -1122,6 +1143,7 @@ run_test test_pstack_patch_failure_preserves_copy
 run_test test_pstack_rejects_unmapped_term
 run_test test_pstack_links_win_after_personal_install
 run_test test_poteto_hook_context
+run_test test_requested_pr_outcome_carries_through_delegation
 run_test test_missing_atuin_secrets_warns_and_continues
 run_test test_atuin_install_is_noninteractive
 run_test test_partial_atuin_secrets_reports_only_missing_vars

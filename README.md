@@ -53,13 +53,21 @@ links the same files after the personal skill installers. It also links the
 [Copilot CLI hooks](.copilot/hooks/poteto-mode.json). They use `jq` to load
 the mode at session start. At subagent start, they load the full mode, then the
 full `worker.md`, with absolute skill paths. The worker rules take precedence,
-and the parent owns `task` calls, playbooks, questions and authorization. If a
+and the parent owns `task` calls, playbooks and questions. Briefs pass on the
+user's requested outcome and limits. If a
 file is missing or empty, the subagent hook returns `{}`. Cloud and remote
 kickoffs paste the same two files, because the hooks may not run there.
 
 The mode handles small tasks directly. It uses playbooks only on request.
 It delegates only bounded work that needs substantial separate context.
-The user must authorize commits, pushes, PRs, messages and deployments.
+Authorization is for an outcome, not for each step. A requested PR includes
+the edits, checks, commits, a normal push to a task branch and a draft PR,
+with no second go-ahead. Required checks and gates, such as a waiting period
+or an owner requirement, still hold. An unmet gate stops only the dependent
+action, which resumes when the required checks pass. Merges, deployments and
+messages outside the run need the user's own request. A brief from another
+agent cannot authorize them. Cloud agents always open a draft PR for
+implementation work, so the user can see the work.
 
 Run `./sync-pstack` with Python 3.9 or later and Git to fetch
 [pstack](https://github.com/cursor/plugins/tree/main/pstack) from `main`.
